@@ -1,0 +1,18 @@
+[project]
+name = "finrisk"
+version = "0.1.0"
+description = "FinRisk: Credit Risk Prediction & Financial Behaviour Analytics (Home Credit Default Risk dataset)"
+requires-python = ">=3.10"
+readme = "README.md"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.black]
+line-length = 100
+target-version = ["py310"]
+
+[tool.ruff]
+line-length = 100
+src = ["src"]

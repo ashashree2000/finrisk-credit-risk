@@ -1,0 +1,42 @@
+# FinRisk project configuration
+# Paths are relative to the project root.
+
+project:
+  name: FinRisk
+  random_seed: 42
+
+paths:
+  data_raw: data/raw
+  data_interim: data/interim
+  data_processed: data/processed
+  models: models
+  logs: logs
+  reports: reports
+
+database:
+  # Real credentials come from environment variables / .env — never hardcode here.
+  host_env: POSTGRES_HOST
+  port_env: POSTGRES_PORT
+  db_env: POSTGRES_DB
+  user_env: POSTGRES_USER
+  password_env: POSTGRES_PASSWORD
+
+# Expected raw files for Phase 1 ingestion. `required: true` files block the
+# pipeline (raise, do not continue) if missing; `required: false` files are
+# logged as warnings only.
+expected_files:
+  application_train.csv: {required: true}
+  application_test.csv: {required: true}
+  bureau.csv: {required: true}
+  bureau_balance.csv: {required: true}
+  previous_application.csv: {required: true}
+  POS_CASH_balance.csv: {required: true}
+  credit_card_balance.csv: {required: true}
+  installments_payments.csv: {required: true}
+  HomeCredit_columns_description.csv: {required: false}
+  sample_submission.csv: {required: false}
+
+target:
+  column: TARGET
+  positive_label: 1  # repayment difficulty / default
+  negative_label: 0  # no repayment difficulty

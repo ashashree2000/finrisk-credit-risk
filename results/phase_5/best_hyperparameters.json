@@ -1,0 +1,40 @@
+{
+  "search_summary": {
+    "n_candidates_total": 16,
+    "n_random_candidates": 15,
+    "search_seed": 42,
+    "search_space_note": "fixed discrete grid, 15 candidates randomly sampled with numpy.random.RandomState(42); not exhaustive grid search",
+    "held_fixed": {
+      "feature_set": "full_122",
+      "scale_pos_weight": 11.38711,
+      "internal_train_rows": 246008,
+      "internal_val_rows": 61503
+    }
+  },
+  "phase4_baseline_reproduction_check": {
+    "candidate_0_roc_auc": 0.7808,
+    "candidate_0_pr_auc": 0.277417,
+    "matches_phase4_checkpoint": true,
+    "note": "candidate_0 uses the exact Phase 4 baseline hyperparameters and reproduced Phase 4 checkpoint numbers (ROC-AUC 0.7808, PR-AUC 0.2774) exactly."
+  },
+  "best_candidate_by_point_estimate": {
+    "candidate_id": 15,
+    "params": {
+      "max_depth": 6,
+      "learning_rate": 0.03,
+      "n_estimators": 500,
+      "subsample": 0.8,
+      "colsample_bytree": 0.6,
+      "min_child_weight": 10,
+      "reg_lambda": 2.0,
+      "gamma": 0.1
+    },
+    "roc_auc": 0.781498,
+    "pr_auc": 0.280542,
+    "delta_pr_auc_vs_baseline": 0.003125,
+    "delta_roc_auc_vs_baseline": 0.000698,
+    "crosses_mechanical_0.003_threshold": true
+  },
+  "statistical_test_result": "see results/phase_5/candidate15_vs_baseline_bootstrap_test.json -- PR-AUC improvement is marginal (95% CI barely excludes zero, one-sided p~0.027); ROC-AUC improvement is not statistically distinguishable from zero (one-sided p~0.19)",
+  "decision": "NOT promoted as a confirmed improvement. Point-estimate PR-AUC delta (+0.0031) crosses the mechanical 0.003 decision-aid threshold, but the paired bootstrap test shows this is marginal, not robust, evidence -- consistent with testing 15 random candidates and taking the best (multiple-comparison selection effect). Phase 4 XGBoost (candidate_0 configuration) is retained as the reference model per the Phase 5 authorization (do not force a new model when improvement is not genuinely established). Candidate 15 is carried forward into Experiments 13-14 as a documented, evaluated alternative for review, not as a replacement."
+}

@@ -1,0 +1,38 @@
+# Phase 8B — commands run (chronological, condensed)
+
+# Environment setup
+pip install fastapi==0.111.0 "uvicorn[standard]==0.29.0" httpx --break-system-packages -q
+python3 -c "import fastapi, uvicorn, httpx, pydantic; print(fastapi.__version__, uvicorn.__version__, httpx.__version__, pydantic.__version__)"
+
+# Pre-implementation baseline
+python -m pytest tests/ -q
+grep -c "^def test_" tests/test_phase8_inference.py
+find . -iname "*api*" -o -iname "*app*" -o -iname "*fastapi*" -o -iname "*uvicorn*"
+
+# Interactive TestClient verification (scratch scripts; not committed)
+python3 - <<'PY'
+from fastapi.testclient import TestClient
+from src.api.app import app
+# ... /health, /predict, /predict/batch, forbidden-field, explain toggle,
+#     override-attempt, direct-vs-API-output comparison checks ...
+PY
+
+# Test suite
+python -m pytest tests/test_phase8b_api.py -v
+python -m pytest tests/ -q
+
+# Manual smoke test against a real server process (single shell invocation)
+cd /sessions/eager-jolly-goodall/mnt/FinRisk && \
+(python3 -m uvicorn src.api.app:app --host 127.0.0.1 --port 8124 > /tmp/uvicorn_smoke2.log 2>&1 &) && \
+sleep 4 && \
+curl -s -m 5 http://127.0.0.1:8124/health && \
+curl -s -m 10 -X POST "http://127.0.0.1:8124/predict" -H "Content-Type: application/json" -d @/tmp/smoke_applicant.json && \
+curl -s -m 5 -X POST "http://127.0.0.1:8124/predict" -H "Content-Type: application/json" -d '{"target":1}' && \
+curl -s -m 15 -X POST "http://127.0.0.1:8124/predict/batch" -H "Content-Type: application/json" -d @/tmp/smoke_batch.json && \
+pkill -f "uvicorn src.api.app:app --host 127.0.0.1 --port 8124"
+
+# Final integrity check
+python -m pytest tests/ -q
+git status
+grep -ril "finguide" src/api reports/phase_8B results/phase_8B tests/test_phase8b_api.py
+md5sum data/interim/phase4_models/final_model_refit_all_train_pipeline.joblib

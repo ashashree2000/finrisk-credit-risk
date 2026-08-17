@@ -1,0 +1,1640 @@
+{
+  "project": "FinRisk",
+  "current_phase": "github_publication",
+  "status": "completed",
+  "timestamp": "2026-08-17T01:08:31Z",
+  "environment": {
+    "python": "3.10.12",
+    "os": "Ubuntu 22.04.5 LTS (aarch64, assistant sandbox, not user's own machine)",
+    "database": "PostgreSQL 16 (canonical target, via docker-compose.yml) -- NOT run this session (no Docker/root in this sandbox); DuckDB 1.5.5 used as the working database instead, see decisions below",
+    "key_library_versions": {
+      "duckdb": "1.5.5",
+      "pandas": "2.3.3",
+      "pyyaml": "6.0.3",
+      "psycopg2-binary": "2.9.12 (installed, not exercised against a live server)",
+      "scikit-learn": "1.7.2",
+      "xgboost": "2.1.4 (upgraded in Phase 5 from 2.0.3 -- fixed a CalibratedClassifierCV/scikit-learn tag-resolution incompatibility; verified via exact-match regression check against Phase 4's cached predictions, see logs/PHASE_5_ERRORS.md)",
+      "pytest": "9.1.1 (installed in Phase 4 -- was missing from the sandbox before)",
+      "shap": "0.49.1 (installed in Phase 6 for global/local model interpretability -- not used in any prior phase)"
+    }
+  },
+  "datasets": {
+    "application_train": {
+      "rows": 307511,
+      "columns": 122,
+      "validated": true
+    },
+    "application_test": {
+      "rows": 48744,
+      "columns": 121,
+      "validated": true
+    },
+    "bureau": {
+      "rows": 1716428,
+      "columns": 17,
+      "validated": true
+    },
+    "bureau_balance": {
+      "rows": 27299925,
+      "columns": 3,
+      "validated": true
+    },
+    "previous_application": {
+      "rows": 1670214,
+      "columns": 37,
+      "validated": true
+    },
+    "pos_cash_balance": {
+      "rows": 10001358,
+      "columns": 8,
+      "validated": true
+    },
+    "credit_card_balance": {
+      "rows": 3840312,
+      "columns": 23,
+      "validated": true
+    },
+    "installments_payments": {
+      "rows": 13605401,
+      "columns": 8,
+      "validated": true
+    },
+    "applicant_features": {
+      "rows": 356255,
+      "columns": 125,
+      "grain": "one row per SK_ID_CURR",
+      "validated": true
+    }
+  },
+  "phase_4_final_model": {
+    "model": "xgboost",
+    "feature_set": "full_122",
+    "preprocessing_variant": "standard",
+    "imbalance_strategy": "scale_pos_weight",
+    "threshold": 0.65,
+    "validation_pr_auc": 0.277417,
+    "validation_roc_auc": 0.7808,
+    "refit_train_rows": 307511,
+    "test_predictions_file": "results/phase_4/final_test_predictions.csv",
+    "test_predictions_rows": 48744,
+    "test_metrics_computed": false
+  },
+  "phase_1": {
+    "status": "completed",
+    "summary": "Dataset acquired, all 8 raw tables profiled and schema-verified, relationships mapped with measured orphan rates, target distribution and leakage-relevant temporal fields verified empirically. See reports/phase_1/ and logs/PHASE_1_EXECUTION_LOG.md."
+  },
+  "phase_4": {
+    "status": "completed",
+    "summary": "Modeling, experimentation & evaluation on applicant_features. Verified project identity as FinRisk before starting. Built a leakage-safe, model-family-specific preprocessing + training pipeline (src/models/), stratified an internal 246,008/61,503 train/validation split from the 307,511-row modeling population (48,744-row held-out test set never touched until the final step). Trained and compared 4 baseline models (Logistic Regression, Decision Tree, Random Forest, XGBoost) on the full 122-feature Phase 3 baseline, ranked by PR-AUC. Ran a 19-threshold sweep, PR/ROC curves, confusion matrices, 5-measure feature importance analysis (cross-validated against Phase 3's ext_source_mean finding), a count-family redundancy ablation, an amt_income_total outlier-treatment ablation, a class-imbalance strategy comparison, calibration analysis, and an error analysis on the best validation model. Selected XGBoost (full 122 features, computed scale_pos_weight) at threshold 0.65 (max-F1 criterion) as the final model, refit on all 307,511 labeled rows, and generated predictions for all 48,744 held-out test rows with no test-set metrics computed (target verified null for all test rows). 15/15 tests passed. See reports/phase_4/ and logs/PHASE_4_EXECUTION_LOG.md.",
+    "completed_tasks": [
+      "Verified project identity as FinRisk (Home Credit Default Risk, applicant_features, TARGET semantics, Phase 1-3 docs present; no FinGuide references found) before writing any code",
+      "Re-read Phase 3 reports (PHASE_3_REPORT, PREPROCESSING_PLAN, FEATURE_SELECTION_DECISIONS, TARGET_ANALYSIS, MISSINGNESS_ANALYSIS, CORRELATION_ANALYSIS, OUTLIER_ANALYSIS) and inspected existing src/, database/, requirements.txt before implementing",
+      "Installed xgboost==2.0.3 and pytest (both missing from the sandbox despite being in requirements.txt)",
+      "Built src/models/data_utils.py: derives the 122-feature baseline from Phase 3's feature_selection_decisions.csv (asserted, not hard-coded), stratified internal train/validation split with actual counts computed and saved",
+      "Built src/models/preprocessing.py: 4 model-family-specific leakage-safe ColumnTransformer pipelines plus a train-fitted Winsorizer for the outlier ablation",
+      "Built src/models/{evaluate,results_io,train_models}.py: metric helpers, shared artifact I/O, single-model training entry point",
+      "Trained and evaluated all 4 baseline models on the full 122-feature set (Experiment 1)",
+      "Diagnosed and fixed a real XGBoost preprocessing bug (pandas nullable-Int64 vs numpy dtype incompatibility) with a dtype-coercion fix verified to preserve the NaN pattern exactly",
+      "Ran a 19-threshold sweep (0.05-0.95) for all 4 models (Experiment 2)",
+      "Generated PR curves, ROC curves, and confusion matrices at threshold 0.5 for all 4 models (Experiments 3 & 4)",
+      "Extracted and compared feature importance across 5 measures (LogReg coefficients, DT/RF impurity, RF permutation, XGBoost gain) against Phase 3's univariate findings (Experiments 5 & 6)",
+      "Ran a documented, reproducible count-family redundancy ablation across all 4 models (Experiment 7)",
+      "Ran an amt_income_total outlier-treatment ablation for Logistic Regression (Experiment 8)",
+      "Ran a class-imbalance strategy comparison for Logistic Regression and XGBoost (Experiment 9)",
+      "Ran calibration analysis (Brier score + calibration curves) for the 3 strongest baseline configurations (Experiment 10)",
+      "Selected the final model (XGBoost, full 122 features, computed scale_pos_weight) and threshold (0.65, max-F1) using validation data only",
+      "Ran error analysis on the best validation model at the selected threshold",
+      "Refit the selected configuration on all 307,511 labeled training rows and generated predictions for all 48,744 held-out test rows, verifying no TARGET leakage was possible (test rows confirmed 100% null target) and computing no test-set metrics",
+      "Wrote tests/test_phase4_models.py (15 tests: feature-set definition, split determinism/stratification/no-leakage, preprocessing fit-on-train-only behavior, metric-calculation correctness, threshold-sweep monotonicity, final-prediction output schema) -- 15/15 passed",
+      "Wrote all 7 Phase 4 reports and 4 checkpoint log files",
+      "Updated logs/PROJECT_STATE.json"
+    ],
+    "failed_tasks": [],
+    "warnings": [
+      "random_forest_baseline predicts 0 positives at threshold 0.5 (class_weight='balanced_subsample' compresses predicted probabilities low) -- genuine, investigated model behavior, not a bug, documented in THRESHOLD_ANALYSIS.md",
+      "No hyperparameter search was performed for any model, per the 'no massive grid search' project constraint -- results reflect a single reasonable configuration per model, not an optimized one",
+      "Calibration was measured (Brier score, calibration curves) but not corrected -- no Platt scaling/isotonic regression was performed, explicitly out of scope for Phase 4",
+      "Threshold 0.65 was selected by a statistical (max-F1) criterion with no cost model -- no monetary false-positive/false-negative costs were assumed or available",
+      "Random Forest permutation importance (10,000-row sample, 5 repeats) and error analysis group comparisons were computed on samples/the full validation set respectively for compute-time reasons, not the full training population"
+    ],
+    "assumptions": [
+      "The count-family drop rule used in the redundancy ablation (keep totals + one behaviorally-distinct sub-count per cluster, drop the rest) is one reasonable, defensible reduction choice among several Phase 3 could have supported, not asserted as uniquely correct",
+      "The maximum-F1 threshold-selection criterion treats false positives and false negatives as equally costly -- stated explicitly as an assumption, not defended, since no business cost data was available or invented"
+    ],
+    "decisions": [
+      "Ranked models primarily by PR-AUC (then ROC-AUC), per project rule, given the 8.07% positive rate -- accuracy reported but never used to rank",
+      "Selected XGBoost (full 122-feature set, scale_pos_weight computed from the actual training split, standard/native-missing-value preprocessing) as the final model",
+      "Selected threshold 0.65 by maximum F1 on the validation sweep, documented as a statistical tie-breaker not a business decision",
+      "Kept the full 122-feature set for the final model rather than the ablation-reduced 117-feature set, since the ablation found no performance justification to drop features",
+      "Documented a specific, reproducible count-family drop rule for the redundancy ablation rather than leaving the reduction ad hoc",
+      "No hyperparameter search performed for any model, per project constraint",
+      "No probability recalibration performed, documented as explicitly out of scope rather than silently skipped",
+      "Fixed the XGBoost preprocessing dtype bug (pandas nullable Int64 -> float64) rather than falling back to imputation, to preserve XGBoost's native missing-value handling as originally designed"
+    ],
+    "validation_results": [
+      {
+        "check": "project identity verification",
+        "result": "pass",
+        "detail": "confirmed FinRisk (Home Credit Default Risk, applicant_features, TARGET); 0 FinGuide references found"
+      },
+      {
+        "check": "122 eligible features / 3 excluded columns",
+        "result": "pass",
+        "detail": "asserted programmatically in data_utils.get_baseline_feature_lists; {sk_id_curr, target, is_train} excluded"
+      },
+      {
+        "check": "target distribution",
+        "result": "pass",
+        "detail": "internal train 8.0729% positive, internal val 8.0728% positive, both within 0.001pp of Phase 3's 8.07% measurement"
+      },
+      {
+        "check": "stratified split, no leakage",
+        "result": "pass",
+        "detail": "246,008 internal train / 61,503 internal val / 48,744 held-out test rows, sk_id_curr sets mutually disjoint (verified by test)"
+      },
+      {
+        "check": "preprocessing fitted only on training split",
+        "result": "pass",
+        "detail": "verified by test_logreg_preprocessor_imputes_using_train_statistics_only, test_winsorizer_fits_only_on_provided_data"
+      },
+      {
+        "check": "all 4 models trained",
+        "result": "pass",
+        "detail": "logistic_regression, decision_tree, random_forest, xgboost baselines all completed; xgboost required a dependency install and one bug fix, both documented"
+      },
+      {
+        "check": "PR-AUC/ROC-AUC/precision/recall/F1/confusion matrices",
+        "result": "pass",
+        "detail": "computed for all 13 trained configurations, results/phase_4/model_comparison.csv"
+      },
+      {
+        "check": "threshold analysis",
+        "result": "pass",
+        "detail": "19-threshold sweep x 4 models = 76 rows, results/phase_4/threshold_metrics.csv"
+      },
+      {
+        "check": "PR curves / ROC curves",
+        "result": "pass",
+        "detail": "figures/phase_4/{pr_curves,roc_curves}.png"
+      },
+      {
+        "check": "feature importance",
+        "result": "pass",
+        "detail": "636 rows, results/phase_4/feature_importance.csv; ext_source_mean confirmed #1 for 4/5 measures"
+      },
+      {
+        "check": "class imbalance experiment",
+        "result": "pass",
+        "detail": "2 logistic_regression + 2 xgboost configurations compared"
+      },
+      {
+        "check": "redundancy ablation",
+        "result": "pass",
+        "detail": "117-feature reduced set, all 4 models, deltas <0.002 on ROC-AUC/PR-AUC"
+      },
+      {
+        "check": "outlier-treatment ablation",
+        "result": "pass",
+        "detail": "raw vs capped amt_income_total, logistic_regression, negligible difference"
+      },
+      {
+        "check": "error analysis",
+        "result": "pass",
+        "detail": "xgboost_baseline at threshold 0.65, TP/TN/FP/FN group comparisons across numeric/categorical/missingness/history-flag dimensions"
+      },
+      {
+        "check": "calibration",
+        "result": "pass with findings",
+        "detail": "Brier scores computed for 3 models; recalibration explicitly not performed"
+      },
+      {
+        "check": "final model refit on all 307,511 training rows",
+        "result": "pass",
+        "detail": "verified row count via assertion, 8.89s refit time"
+      },
+      {
+        "check": "final test predictions, no leakage, no fabricated metrics",
+        "result": "pass",
+        "detail": "48,744 predictions generated after all decisions finalized; test target verified 100% null before prediction; no test-set metric computed anywhere"
+      },
+      {
+        "check": "tests",
+        "result": "pass",
+        "detail": "15/15 passed, 0 failed, 0 skipped, tests/test_phase4_models.py"
+      }
+    ]
+  },
+  "github_publication": {
+    "status": "completed",
+    "summary": "Reduced FinRisk's final published scope back to model + inference engine + FastAPI API (no hosted frontend, no cloud deployment), per an explicit decision to keep the GitHub portfolio repository clean and focused rather than a maintained hosted product. Removed frontend/ (Streamlit app + client), Dockerfile, .dockerignore, render.yaml, and Procfile -- all previously verified working, removed deliberately, not due to any defect. Preserved the 3 demo applicant records (moved unchanged to examples/sample_applicants/, with a README explaining their provenance) and repurposed the frontend's end-to-end integration tests into tests/test_api_examples.py, which exercises the same request/response paths directly against the API with no dependency on the removed frontend code. Removed a stray, undocumented root-level debug script (check_target_tmp.py) and a .DS_Store file as repository hygiene. Rewrote README.md, reports/final/FINRISK_FINAL_REPORT.md, and reports/final/RESUME_READY.md to remove every claim of a deployed/hosted application, correcting the architecture diagram to Client -> FastAPI -> locked inference layer -> preprocessing+XGBoost -> risk score/classification/risk band/SHAP, and updating the test count from 187 to 178 throughout. Added reports/final/SCOPE_UPDATE.md documenting exactly what was removed and why, and added a superseded-notice header to reports/final/FINAL_PRODUCT_PLAN.md rather than silently rewriting it, preserving the historical record of the frontend/deployment work as it was actually built. Ran a full integrity check: full test suite (178/178 passing), re-verified Phase 4-8B artifacts and the locked model .joblib file unchanged via checksum, and searched the repository for FinGuide/Streamlit/Vercel/Render/Docker/secret/token/password/api_key references, manually confirming every hit was a legitimate historical or unrelated (local Postgres docker-compose) reference, not contamination. Confirmed no .env file, no private key material, no leaked absolute filesystem paths, and that the only files over 5MB outside data/raw/ (two non-locked random-forest model artifacts) are already correctly excluded by .gitignore. Initialized git, reviewed the complete staged file list before committing, and made the initial commit.",
+    "completed_tasks": [
+      "Audited frontend/, Dockerfile, render.yaml, Procfile, requirements-api.txt, and reports/final/* to decide what belonged in the final published scope",
+      "Removed frontend/ (Streamlit app + client + its requirements/theme config) and Dockerfile/.dockerignore/render.yaml/Procfile",
+      "Moved the 3 demo applicant records to examples/sample_applicants/ unchanged, with a new README explaining their provenance",
+      "Repurposed the frontend's end-to-end integration tests into tests/test_api_examples.py, removing only the tests tied to the deleted frontend client module",
+      "Removed a stray root-level debug script (check_target_tmp.py) and .DS_Store as repository hygiene",
+      "Ran a security audit: no secrets/credentials/tokens/passwords, no .env file, no private key material, no leaked absolute filesystem paths",
+      "Confirmed the only files over 5MB outside data/raw/ are non-locked model artifacts already excluded by .gitignore",
+      "Rewrote README.md to remove all Streamlit/frontend/deployment claims and reflect the actual Client -> FastAPI -> inference -> model architecture",
+      "Rewrote reports/final/FINRISK_FINAL_REPORT.md and reports/final/RESUME_READY.md to remove deployment claims and correct the test count (187 -> 178)",
+      "Added reports/final/SCOPE_UPDATE.md documenting what was removed and why, and added a superseded-notice header to FINAL_PRODUCT_PLAN.md rather than silently rewriting history",
+      "Ran the full test suite (178/178 passing) and re-verified Phase 4-8B artifacts and the locked model file unchanged via checksum",
+      "Searched the repository for FinGuide/Streamlit/Vercel/Render/Docker/secret/token/password/api_key references and manually confirmed every hit is legitimate",
+      "Initialized git, reviewed the complete staged file list, and made the initial commit"
+    ],
+    "failed_tasks": [],
+    "warnings": [
+      "No GitHub CLI (gh) and no stored git credentials were found in this environment -- GitHub repository creation and push require the user's own authentication and could not be completed autonomously"
+    ],
+    "assumptions": [],
+    "decisions": [
+      "Removed the Streamlit frontend and all cloud-deployment infrastructure from the final published scope, keeping only the model, inference engine, and FastAPI API, per explicit instruction to publish a clean, focused GitHub portfolio repository rather than a maintained hosted product",
+      "Kept the demo applicant data (moved to examples/sample_applicants/) and requirements-api.txt, since both remain genuinely useful independent of any UI/deployment plan",
+      "Documented the frontend/deployment removal transparently (reports/final/SCOPE_UPDATE.md) rather than silently deleting all trace of that work"
+    ],
+    "validation_results": [
+      {
+        "check": "-- GitHub publication checks --",
+        "result": "see github_publication.completed_tasks above",
+        "detail": "178/178 tests passing, all Phase 4-8B artifacts and locked model unchanged, no secrets found"
+      }
+    ]
+  },
+  "final_productization": {
+    "status": "completed",
+    "summary": "Took FinRisk from a locked model + FastAPI backend (Phase 8B) to a polished, portfolio-ready, deployable end-to-end project, without any change to the locked model, threshold, risk bands, SHAP methodology, or historical Phase 4-8B artifacts. Audited the repository (README, requirements.txt, pyproject.toml, PROJECT_STATE.json, Phase 8/8B reports, src/inference, src/api, tests) and confirmed the locked model can be loaded and scored using only 3 small files (feature_selection_decisions.csv, final_model_manifest.json, final_model_refit_all_train_pipeline.joblib -- under 1MB total) with no dependency on the 2.7GB raw Kaggle dataset; verified this empirically by running the API against exactly that file set in an isolated directory with an isolated minimal virtualenv. Wrote reports/final/FINAL_PRODUCT_PLAN.md documenting the frontend/backend/deployment architecture decisions before building anything. Built a Streamlit frontend (frontend/streamlit_app.py + frontend/finrisk_client.py, a Streamlit-free, testable HTTP client) with an overview page and a 'Try FinRisk' page offering three demo applicant profiles (real anonymized internal-validation feature vectors, identifiers replaced with synthetic demo labels, chosen because the locked model places them in the Low/Medium/High risk band respectively), an optional quick-edit mode over a documented subset of headline features, and an advanced full-JSON input mode -- all calling the existing FastAPI backend over plain HTTP, with no model logic duplicated in the frontend. Added CORS middleware to src/api/app.py, configured via a new FINRISK_ALLOWED_ORIGINS environment variable (no change to the prediction contract). Discovered and fixed two genuine, pre-existing reproducibility gaps: requirements.txt never listed fastapi/uvicorn as active dependencies despite Phase 8B installing and using them, and never listed duckdb at all despite it being a required transitive runtime dependency of src/models/data_utils.py since Phase 1 -- both fixed by adding accurate pins (verified against the actual working environment), and a new minimal requirements-api.txt was created and verified (via a from-scratch virtualenv) to be sufficient to run the deployed API without any database/EDA/notebook dependencies. Fixed a separate pre-existing .gitignore bug where a repo-wide '*.csv' rule would have silently excluded all 23 verified results CSVs (model_comparison.csv, risk_bands.csv, etc.) from any future git repository -- verified the fix (and the new narrow exceptions needed to track the 2 small locked-model-support files) in an isolated /tmp git-pattern test before touching the real .gitignore. Rewrote README.md (previously reflected Phase 1 only) into a full 18-section project README using only verified metrics (ROC-AUC 0.781, PR-AUC 0.277 internal validation; precision/recall/F1/accuracy at threshold 0.65). Wrote reports/final/FINRISK_FINAL_REPORT.md and reports/final/RESUME_READY.md. Prepared Dockerfile, .dockerignore, render.yaml, and Procfile for backend deployment (Render, chosen over Vercel because Vercel's serverless Python runtime is a poor fit for a persistent XGBoost+SHAP process) and frontend/requirements.txt + frontend/.streamlit/config.toml for Streamlit Community Cloud deployment -- did not attempt to build a real Docker image (no Docker daemon available in this environment) but verified the equivalent minimal file-set and dependency-set directly. Added tests/test_frontend_integration.py (22 tests: pure client-logic tests plus end-to-end coverage of synthetic low/medium/high-risk applicants, invalid applicant, forbidden target, forbidden is_train, malformed request, API-unavailable degradation, and explain=true/false). Full suite: 187/187 passing (165 prior + 22 new), 0 regressions. Re-verified all Phase 4-8B artifacts and the locked model .joblib file unchanged via checksum. No git repository was created (consistent with this project's standing rule); exact manual git/GitHub/deployment commands were prepared and handed off to the user one step at a time rather than executed, per the explicit credit-saving instruction.",
+    "completed_tasks": [
+      "Audited README.md, requirements.txt, pyproject.toml, PROJECT_STATE.json, Phase 8/8B reports, src/inference/*, src/api/*, tests/*, and confirmed no FinGuide contamination",
+      "Traced and empirically verified that the locked model can be served using only 3 small files, with no dependency on the 2.7GB raw dataset",
+      "Wrote reports/final/FINAL_PRODUCT_PLAN.md before building anything",
+      "Built frontend/finrisk_client.py (Streamlit-free, testable HTTP client) and frontend/streamlit_app.py (overview + Try FinRisk pages)",
+      "Generated 3 demo applicant profiles from real, anonymized internal-validation feature vectors, verified against the locked model to fall in the Low/Medium/High risk bands respectively",
+      "Added CORS middleware to src/api/app.py via a new environment variable, with no change to the prediction contract; re-ran the full test suite to confirm no regression",
+      "Discovered and fixed two pre-existing requirements.txt reproducibility gaps (fastapi/uvicorn never uncommented; duckdb never listed at all) and created a verified-sufficient requirements-api.txt for minimal backend deployment",
+      "Discovered and fixed a pre-existing .gitignore bug that would have excluded all 23 verified results CSVs from any future git repository; added narrow, verified exceptions for the 2 small locked-model-support files",
+      "Rewrote README.md into a complete, accurate, 18-section project README using only verified metrics",
+      "Wrote reports/final/FINRISK_FINAL_REPORT.md and reports/final/RESUME_READY.md",
+      "Prepared Dockerfile, .dockerignore, render.yaml, and Procfile for backend deployment; verified the minimal file/dependency set works via an isolated venv and isolated directory test (no Docker daemon available to build the actual image)",
+      "Prepared frontend/requirements.txt and frontend/.streamlit/config.toml for Streamlit Community Cloud deployment",
+      "Wrote tests/test_frontend_integration.py (22 tests) covering demo profiles, payload building, and end-to-end synthetic low/medium/high-risk, invalid-applicant, forbidden-field, malformed-request, API-unavailable, and explain on/off cases",
+      "Ran the full test suite (187/187 passing, 0 regressions) and re-verified Phase 4-8B artifacts and the locked model file unchanged via checksum",
+      "Did not initialize git, did not attempt GitHub authentication, and did not attempt to log into any deployment dashboard -- prepared exact manual commands instead"
+    ],
+    "failed_tasks": [],
+    "warnings": [
+      "requirements.txt and requirements-api.txt pin the ML stack (pandas/numpy/scikit-learn/xgboost/shap) to versions verified working in this session's environment, which differ from the original Phase-1-era pins; this drift already existed across Phases 5-8B and was not silently 'fixed' beyond what was necessary for the API/inference path specifically",
+      "The Dockerfile was not build-tested with an actual Docker daemon (none available in this environment) -- its file list and dependency list were verified equivalently via an isolated virtualenv and an isolated directory containing only the files the image would copy",
+      "No authentication, rate limiting, or production security hardening beyond CORS configuration was added -- explicitly scoped as a portfolio project, not a production system"
+    ],
+    "assumptions": [],
+    "decisions": [
+      "Chose Streamlit (calling the FastAPI backend over HTTP, not by importing backend code) over React/Next.js for the frontend, for effort/maintainability reasons documented in reports/final/FINAL_PRODUCT_PLAN.md",
+      "Chose Render (not Vercel) for backend deployment because Vercel's serverless Python runtime is a poor fit for a persistent XGBoost+SHAP process",
+      "Demo applicant profiles are real, anonymized internal-validation feature vectors with identifiers replaced by synthetic demo labels (chosen for their locked-model risk band), not hand-fabricated feature values -- documented rationale: fabricating 122 correlated engineered features from scratch risks internally inconsistent, unrealistic demo data",
+      "Fixed the requirements.txt/gitignore reproducibility and publishability gaps found during audit, since they are live configuration (not locked phase artifacts) and directly blocked this phase's stated goal of a working, publishable, deployable repository",
+      "Did not run git init, did not attempt any GitHub/Render/Streamlit Cloud authentication or dashboard action -- prepared files and exact commands for the user to run manually"
+    ],
+    "validation_results": [
+      {
+        "check": "-- Final productization checks --",
+        "result": "see final_productization.completed_tasks above",
+        "detail": "187/187 tests passing, all Phase 4-8B artifacts and locked model unchanged"
+      }
+    ]
+  },
+  "phase_8b": {
+    "status": "completed",
+    "summary": "Built a thin FastAPI wrapper (src/api/app.py) around the Phase 8A inference engine. No model logic, threshold, or risk-band boundary is defined in the API layer -- every prediction is produced by src.inference.predict.predict_applicant/predict_batch, which use the LOCKED model loaded and verified by src.inference.model_lock. Three endpoints: GET /health (status/model metadata only, never runs inference), POST /predict (single applicant, explain query param defaulting to false), POST /predict/batch (list of applicants, same explain default). Confirmed FastAPI/uvicorn were already anticipated via a commented placeholder in requirements.txt, so no framework ambiguity existed. The applicant request/response schema is reused directly from src.inference (no parallel Pydantic model duplicating the 122-feature contract), so a client cannot override the model path, threshold, or model version -- any such field is rejected outright as unrecognized, the same mechanism Phase 8A already used for forbidden/unknown fields. Errors are mapped to controlled HTTP responses (SchemaError->422, ModelLockError or unavailable model->503, any other exception->500 with a generic message, real detail logged server-side only, no traceback/file path ever returned to a client). If the locked model fails to load at startup, the service does not crash and does not substitute another model -- it degrades to 503 on every endpoint, including /health. Wrote 53 new tests in tests/test_phase8b_api.py covering all 25 required Phase 8B test cases plus additional coverage (forbidden-language checks, traceback non-leakage, model-lock-unavailable degradation, static no-competing-threshold checks, and Phase 4-8A artifact/model-file immutability checksums); full suite passed 165/165 (112 prior + 53 new). Ran a manual smoke test against a real uvicorn server process (not just TestClient) confirming /health, /predict, /predict (forbidden field), and /predict/batch all behave correctly over real HTTP. Re-verified Phase 4-7 and Phase 8A artifacts, and the locked model .joblib file itself, remained byte-identical throughout. No git repository exists. No API/UI/deployment work beyond this thin wrapper was started (no auth, no Docker, no CI/CD, no monitoring, no frontend/chatbot).",
+    "completed_tasks": [
+      "Verified project identity as FinRisk before touching anything",
+      "Read PROJECT_STATE.json, PHASE_8_REPORT.md, inference_output_schema.json, model_lock_verification.json, sanity_check_reproduction.json, all of src/inference/*.py, and tests/test_phase8_inference.py before implementing anything",
+      "Confirmed pre-Phase-8B baseline: 112/112 tests passing, no existing API/UI/deployment layer",
+      "Found FastAPI/uvicorn already anticipated via a commented placeholder in requirements.txt -- no architectural ambiguity to report",
+      "Wrote reports/phase_8B/PHASE_8B_PLAN.md before implementing anything",
+      "Built src/api/app.py as a thin wrapper: loads the locked model once at startup via src.inference.model_lock.load_locked_model(), never per-request, never substitutes a model on lock failure",
+      "Implemented GET /health (status/model metadata only), POST /predict, and POST /predict/batch, all delegating directly to src.inference.predict functions",
+      "Preserved the Phase 8A applicant schema exactly (forbidden fields, unknown fields, missing features, type/value checks) with no parallel API-layer validator",
+      "Preserved the Phase 8A output schema exactly (no field renaming, no wrapping envelope), verified output is identical to a direct predict_applicant() call aside from the per-call timestamp",
+      "Preserved the locked threshold (0.65) and Phase 7 risk-band boundaries, verified no client request can override model path/threshold/model version",
+      "Delegated explanations to src.inference.explain.explain_applicant exactly; documented the API's own explain-default-false decision as distinct from Phase 8A's function-level default of True",
+      "Mapped errors to controlled HTTP responses (422/503/500) with no traceback or internal path ever returned to a client",
+      "Wrote tests/test_phase8b_api.py (53 tests); ran the full combined suite -- 165/165 passed",
+      "Ran a manual smoke test against a real uvicorn server process via curl, confirming the HTTP layer works end-to-end outside of TestClient",
+      "Re-verified Phase 4, 5, 6, 7, and 8A artifacts (including the locked model .joblib file) remained unchanged",
+      "Verified no git repository exists; reported this factually",
+      "Wrote reports/phase_8B/{PHASE_8B_REPORT,PHASE_8B_VALIDATION}.md and all Phase 8B checkpoint logs",
+      "Did not start authentication, rate limiting, Docker/K8s, CI/CD, monitoring, frontend, chatbot, or any Phase 9 work"
+    ],
+    "failed_tasks": [],
+    "warnings": [
+      "This API has no authentication, rate limiting, or transport encryption configured -- explicitly out of scope per the Phase 8B specification's Step 9",
+      "requirements.txt's FastAPI/uvicorn lines remain commented rather than formally uncommented in this phase (dependencies were installed into the running environment directly)",
+      "Background server processes do not persist across separate sandboxed shell tool invocations in this environment -- the manual smoke test was run within a single shell invocation to work around this"
+    ],
+    "assumptions": [],
+    "decisions": [
+      "Adopted FastAPI 0.111.0 + uvicorn 0.29.0 per the pre-existing commented placeholder in requirements.txt, rather than inventing a different framework choice",
+      "The API's own `explain` query-parameter default is false, a Phase-8B-specific decision distinct from Phase 8A's own function-level default of True for direct/programmatic callers -- documented explicitly rather than decided silently",
+      "The locked model is loaded exactly once at FastAPI startup, never per-request",
+      "On model-lock failure or loss, all three endpoints (including /health) degrade to 503 rather than silently substituting a model or reporting a misleadingly healthy status",
+      "The applicant request/response schema is reused directly from src.inference with no parallel Pydantic model, so there is exactly one source of truth for what a valid applicant record looks like"
+    ],
+    "validation_results": [
+      {
+        "check": "project identity re-verified, no FinGuide contamination",
+        "result": "pass",
+        "detail": "repo-wide case-insensitive search, one self-referential hit in PHASE_8B_PLAN.md's own confirmation sentence"
+      },
+      {
+        "check": "Phase 8B plan written and repository inspected before implementation",
+        "result": "pass",
+        "detail": "reports/phase_8B/PHASE_8B_PLAN.md"
+      },
+      {
+        "check": "API is a thin wrapper with no independent model/threshold/risk-band logic",
+        "result": "pass",
+        "detail": "test_api_module_does_not_define_its_own_threshold_or_risk_bands, test_api_module_does_not_load_a_second_model"
+      },
+      {
+        "check": "/health works and reports correct model metadata",
+        "result": "pass",
+        "detail": "6 tests + real uvicorn smoke test"
+      },
+      {
+        "check": "/predict works",
+        "result": "pass",
+        "detail": "5 tests + real uvicorn smoke test"
+      },
+      {
+        "check": "/predict/batch works, preserves order",
+        "result": "pass",
+        "detail": "3 tests + real uvicorn smoke test"
+      },
+      {
+        "check": "schema validation preserved (forbidden/unknown/missing/malformed fields rejected)",
+        "result": "pass",
+        "detail": "8 tests"
+      },
+      {
+        "check": "model lock preserved, fails safely on 503 across all endpoints",
+        "result": "pass",
+        "detail": "test_model_lock_error_maps_to_503"
+      },
+      {
+        "check": "explanations delegated to Phase 8A SHAP methodology, no second implementation",
+        "result": "pass",
+        "detail": "test_explain_true_returns_valid_shap_explanation_fields"
+      },
+      {
+        "check": "client cannot override model path/threshold/model version",
+        "result": "pass",
+        "detail": "test_api_cannot_override_model_path, test_api_cannot_override_threshold, test_api_cannot_override_model_version"
+      },
+      {
+        "check": "no evaluation metric computed anywhere in the API",
+        "result": "pass",
+        "detail": "test_api_does_not_compute_evaluation_metrics"
+      },
+      {
+        "check": "no forbidden lending-decision or causal language in responses",
+        "result": "pass",
+        "detail": "test_no_forbidden_lending_language_in_predict_response, test_risk_score_never_called_probability"
+      },
+      {
+        "check": "no traceback/internal exception detail leaked to clients",
+        "result": "pass",
+        "detail": "test_internal_exception_details_not_leaked"
+      },
+      {
+        "check": "API output matches direct Phase 8A predict_applicant() output",
+        "result": "pass",
+        "detail": "test_api_output_matches_direct_predict_applicant"
+      },
+      {
+        "check": "Phase 4/5/6/7/8A artifacts and locked model file unchanged",
+        "result": "pass",
+        "detail": "MD5 checksums re-verified, 6 parametrized checksum test groups + 1 direct model-file test"
+      },
+      {
+        "check": "tests",
+        "result": "pass",
+        "detail": "53/53 new tests passed; 165/165 combined with Phases 4-8A"
+      },
+      {
+        "check": "manual smoke test against a real server process",
+        "result": "pass",
+        "detail": "results/phase_8B/api_smoke_test_results.json"
+      },
+      {
+        "check": "no Phase 9/auth/deployment work started",
+        "result": "pass",
+        "detail": "confirmed by directory listing"
+      },
+      {
+        "check": "git status accurately reported",
+        "result": "pass",
+        "detail": "confirmed no git repository exists"
+      }
+    ]
+  },
+  "phase_8a": {
+    "status": "completed",
+    "summary": "Inference and risk-scoring engine built around the LOCKED Phase 4/6 model -- no retraining, tuning, threshold change, or calibration adoption. Verified project identity, read PROJECT_STATE.json and the Phase 6 model manifest and Phase 7 risk-band artifact, inspected Phase 4 model/preprocessing code (data_utils.get_baseline_feature_lists, preprocessing.build_xgboost_preprocessor) and the existing 71-test suite before writing reports/phase_8/PHASE_8_PLAN.md, which identified the gap (no existing single-applicant inference function) and the scope boundary (applicant input = the 122 already-engineered model features, not raw multi-table data). Built src/inference/ (model_lock.py, schema.py, risk_bands.py, explain.py, predict.py). model_lock.py loads the exact production-reference pipeline (final_model_refit_all_train_pipeline.joblib) and verifies it against results/phase_6/final_model_manifest.json on model type, feature count, excluded columns, hyperparameters, and threshold, raising a hard ModelLockError on any mismatch rather than silently substituting a model. schema.py validates applicant records, rejecting forbidden fields (target, is_train, case variants) and unrecognized fields outright, requiring all 122 feature keys present (missing VALUES are accepted, missing KEYS are not), and applying narrowly-scoped impossible-value checks with a direct textual basis in existing Phase 2 documentation (count-feature non-negativity; ratios intentionally not bounded to [0,1], since Phase 2 documented ratios above 1 as legitimate). risk_bands.py reuses the Phase 7 threshold_anchored_3band scheme exactly (Low/Medium/High at 0.30/0.65), inventing no new banding system. explain.py reuses the exact Phase 6 SHAP TreeExplainer methodology for per-applicant explanations, explicitly labeled as model explanations, not causal ones. predict.py implements predict_applicant() and predict_batch(), labeling all scores 'raw_xgboost_risk_score' (never 'probability'), using non-causal, non-lending classification language, and never computing any evaluation metric. Ran a Step 10 sanity check identifying that two distinct fitted pipeline objects exist with identical hyperparameters (xgboost_baseline, validation-fit, vs. final_model_refit_all_train, all-data-fit) and running two separate, correctly-targeted reproduction checks: 25 validation applicants through the new schema+predict plumbing scored with xgboost_baseline matched its cached predictions exactly (max abs diff 0.0), and 25 held-out-test applicants (unlabeled) scored via predict_batch() with the actual locked production pipeline matched the already-published results/phase_4/final_test_predictions.csv within ~5e-7 (rounding tolerance) -- neither check used or could use a label. Wrote 41 new tests (112/112 combined). Verified Phase 4/5/6/7 artifacts remained unchanged and final_test_predictions.csv was not overwritten. No git repository exists in this environment. No API/UI/deployment/Phase 8B work started. See reports/phase_8/ and logs/PHASE_8_EXECUTION_LOG.md.",
+    "completed_tasks": [
+      "Verified project identity as FinRisk before touching anything",
+      "Read PROJECT_STATE.json, the Phase 6 model manifest, the Phase 7 risk-band artifact, Phase 4 model/preprocessing code, and the existing 71-test suite before writing implementation code",
+      "Identified the gap (no existing single-applicant inference function) and the applicant-input scope boundary explicitly in reports/phase_8/PHASE_8_PLAN.md before implementing anything",
+      "Built src/inference/model_lock.py: loads the exact production-reference pipeline and verifies it against the Phase 6 manifest on model type, feature count, excluded columns, hyperparameters, and threshold; raises ModelLockError (never silently substitutes) on any mismatch",
+      "Built src/inference/schema.py: rejects forbidden fields (target/is_train and case variants) and unrecognized fields outright; requires all 122 feature keys present while accepting missing values; applies narrowly-scoped, textually-grounded impossible-value checks",
+      "Built src/inference/risk_bands.py: reuses the Phase 7 threshold_anchored_3band scheme exactly, verified against the actual Phase 7 CSV artifact, no new banding system invented",
+      "Built src/inference/explain.py: reuses the exact Phase 6 SHAP TreeExplainer methodology, explicit non-causal framing on every result",
+      "Built src/inference/predict.py: predict_applicant() and predict_batch(), score_type always 'raw_xgboost_risk_score', non-causal/non-lending classification language, no evaluation metric computed anywhere",
+      "Documented and froze the structured output schema (results/phase_8/inference_output_schema.json) before finalizing, then verified actual output keys match it exactly via test",
+      "Ran a Step 10 sanity-check reproduction identifying and correctly handling the two distinct locked fitted objects in the repository; both checks matched their correct reference artifact within floating-point/rounding tolerance",
+      "Wrote tests/test_phase8_inference.py (41 tests); ran the full combined suite -- 112/112 passed",
+      "Re-verified Phase 4, Phase 5, Phase 6, and Phase 7 artifacts remained unchanged (MD5 checksums + modification-time ordering) throughout Phase 8A, and that final_test_predictions.csv was not overwritten",
+      "Verified no git repository exists; reported this factually",
+      "Wrote reports/phase_8/PHASE_8_REPORT.md and all Phase 8A checkpoint logs",
+      "Did not start Phase 8B, API, UI, dashboard, chatbot, or deployment work"
+    ],
+    "failed_tasks": [],
+    "warnings": [
+      "Two distinct fitted pipeline objects with identical hyperparameters exist in the repository (xgboost_baseline, val-fit vs. final_model_refit_all_train, all-data-fit) -- the inference layer intentionally loads only the Phase-6-designated production reference (the latter)",
+      "Applicant input to Phase 8A inference is the 122 already-engineered model features only -- a real-time raw-data-to-features pipeline is explicitly out of scope",
+      "No git repository exists anywhere in the accessible filesystem for this project"
+    ],
+    "assumptions": [
+      "Applicant input is a record shaped like applicant_features restricted to the 122-column baseline, not raw multi-table application/bureau/POS/credit-card/installment data -- stated explicitly rather than silently assumed"
+    ],
+    "decisions": [
+      "Loaded the all-data-refit pipeline (final_model_refit_all_train) as the locked inference model, per the Phase 6 manifest's explicit designation",
+      "Reused the Phase 7 threshold_anchored_3band risk-band scheme exactly; did not invent a new banding system",
+      "Reused the Phase 6 SHAP TreeExplainer methodology exactly for per-applicant explanations",
+      "Ran two separate reproduction checks against two correct, distinct reference artifacts rather than conflating the two locked fitted objects",
+      "Did not retrain, tune, recalibrate, or change the threshold anywhere in Phase 8A"
+    ],
+    "validation_results": [
+      {
+        "check": "project identity re-verified, no FinGuide contamination",
+        "result": "pass",
+        "detail": "repo-wide case-insensitive search, all hits self-referential"
+      },
+      {
+        "check": "Phase 8 plan written and repository inspected before implementation",
+        "result": "pass",
+        "detail": "reports/phase_8/PHASE_8_PLAN.md"
+      },
+      {
+        "check": "locked model loads and matches Phase 6 manifest",
+        "result": "pass",
+        "detail": "verified by test_locked_model_configuration_matches_manifest, results/phase_8/model_lock_verification.json"
+      },
+      {
+        "check": "exactly 122 model features",
+        "result": "pass",
+        "detail": "verified by test_exactly_122_model_features"
+      },
+      {
+        "check": "forbidden fields rejected",
+        "result": "pass",
+        "detail": "verified by test_forbidden_target_field_is_rejected, test_forbidden_is_train_field_is_rejected, test_no_target_leakage_possible_via_case_variants"
+      },
+      {
+        "check": "missing values handled consistently",
+        "result": "pass",
+        "detail": "verified by test_missing_values_within_features_are_accepted_and_normalized"
+      },
+      {
+        "check": "invalid schemas rejected",
+        "result": "pass",
+        "detail": "verified by test_wrong_type_for_numeric_feature_is_rejected, test_wrong_type_for_categorical_feature_is_rejected, test_negative_count_feature_is_rejected, test_infinite_value_is_rejected, test_non_dict_record_is_rejected"
+      },
+      {
+        "check": "single-applicant inference works",
+        "result": "pass",
+        "detail": "verified by test_single_applicant_inference_works"
+      },
+      {
+        "check": "batch inference works",
+        "result": "pass",
+        "detail": "verified by test_batch_inference_works_and_preserves_order, test_batch_inference_rejects_malformed_row_cleanly"
+      },
+      {
+        "check": "threshold 0.65 enforced",
+        "result": "pass",
+        "detail": "verified by test_threshold_0_65_is_enforced_in_classification"
+      },
+      {
+        "check": "risk-band mapping deterministic and matches Phase 7",
+        "result": "pass",
+        "detail": "verified by test_risk_band_mapping_is_deterministic, test_risk_band_boundaries_match_phase7_artifact"
+      },
+      {
+        "check": "explanation output well formed, non-causal",
+        "result": "pass",
+        "detail": "verified by test_explanation_output_is_well_formed"
+      },
+      {
+        "check": "no TARGET leakage",
+        "result": "pass",
+        "detail": "verified by test_inference_output_never_contains_target, test_output_never_includes_a_target_key"
+      },
+      {
+        "check": "validation prediction reproduction within tolerance",
+        "result": "pass",
+        "detail": "test A max abs diff 0.0, test B max abs diff ~5e-7 -- verified by test_sanity_check_reproduction_results_are_within_tolerance"
+      },
+      {
+        "check": "malformed input fails cleanly",
+        "result": "pass",
+        "detail": "verified by test_batch_inference_rejects_malformed_row_cleanly, test_empty_batch_is_rejected"
+      },
+      {
+        "check": "output schema stable and documented",
+        "result": "pass",
+        "detail": "verified by test_output_schema_documentation_matches_actual_output_keys"
+      },
+      {
+        "check": "Phase 4/5/6/7 artifacts unchanged",
+        "result": "pass",
+        "detail": "MD5 checksums re-verified"
+      },
+      {
+        "check": "final_test_predictions.csv not overwritten",
+        "result": "pass",
+        "detail": "verified by test_final_test_predictions_not_overwritten"
+      },
+      {
+        "check": "tests",
+        "result": "pass",
+        "detail": "41/41 new tests passed; 112/112 combined with Phases 4-7"
+      },
+      {
+        "check": "no API/UI/deployment/Phase 8B work started",
+        "result": "pass",
+        "detail": "confirmed by directory listing"
+      },
+      {
+        "check": "git status accurately reported",
+        "result": "pass",
+        "detail": "confirmed no git repository exists"
+      }
+    ]
+  },
+  "phase_7": {
+    "status": "completed",
+    "summary": "Decision readiness, calibration decision, risk-band design, threshold/operating-point analysis, subgroup stability review, and model interpretation framework -- NOT a deployment decision. Verified project identity and inspected PROJECT_STATE.json plus Phase 4/5/6 checkpoints/reports before writing a plan (reports/phase_7/PHASE_7_PLAN.md), confirming no contradiction between the repository and the phase's stated facts (including the critical held-out-test-label-unavailability finding). Executed Experiment 15 (calibration decision) by reusing Phase 5's cached calibration predictions with zero retraining, discovering that sigmoid-calibrated probabilities cannot reach the locked threshold at all (max value 0.4957 < 0.65) and reconfirming isotonic calibration's genuine Brier-score improvement while preserving the Phase 5 ranking/calibration-ensembling confound caveat -- recommended retaining raw XGBoost output, explicitly distinguishing model selection (not reopened) from probability calibration (evaluated, not adopted). Executed Experiment 16 (risk-band design), comparing quintile, decile, and threshold-anchored (0.30/0.65) band schemes on the locked model's validation scores, finding a monotonic ~31x event-rate gradient across deciles, cross-verified against Phase 4's threshold metrics via a direct mathematical identity. Executed Experiment 17 (threshold/operating-point analysis) by reusing Phase 4's own threshold sweep for 0.30/0.50/0.65/0.70/0.80, describing tradeoffs without inventing any monetary cost, and retaining 0.65 as the reference point. Executed Experiment 18 (subgroup stability review), adding 95% Wilson confidence intervals to Phase 6's subgroup metrics and a risk-band cross-tabulation, finding statistically stable (non-overlapping-CI) differences by gender, age, and to a lesser extent education/income, with the small 'Academic degree' subgroup (n=33) flagged unreliable -- no fairness or legal-compliance claim made. Executed Experiment 19 (interpretation framework), defining what the raw score, calibrated probability, binary classification, and risk band each do and do not mean, preserving non-causal SHAP framing from Phase 6. Executed Experiment 20 (decision-readiness synthesis), explicitly distinguishing Phase 6's reproducibility/interpretability/internal-validation findings from production readiness (not established) and explicitly not recommending deployment. Wrote 24 new tests (71/71 combined). Verified Phase 4, Phase 5, and Phase 6 artifacts remained byte-identical throughout. No model, hyperparameter, feature-set, or threshold change was made. No git repository exists in this environment (verified, reported factually). No API/UI/deployment/Phase 8 work started. See reports/phase_7/ and logs/PHASE_7_EXECUTION_LOG.md.",
+    "completed_tasks": [
+      "Verified project identity as FinRisk (no FinGuide contamination) before touching anything",
+      "Read PROJECT_STATE.json and the full Phase 4/5/6 checkpoints and reports; confirmed no contradiction with this phase's stated facts, including the critical test-label-unavailability finding",
+      "Inspected existing Phase 5 calibration artifacts (calibration_results.csv, cached .npz predictions) and the Phase 6 final model manifest before writing any Phase 7 code",
+      "Inspected the existing 47-test suite (Phases 4-6) before adding Phase 7 tests",
+      "Wrote reports/phase_7/PHASE_7_PLAN.md before executing any experiment",
+      "Experiment 15: compared locked uncalibrated XGBoost vs. Phase 5 sigmoid/isotonic-calibrated variants using cached predictions only (zero retraining); discovered sigmoid calibration makes the locked threshold mathematically unreachable; preserved the Phase 5 ranking/calibration confound caveat; recommended retaining raw output, not adopting calibration",
+      "Experiment 16: designed and compared 3 risk-band schemes (quintile, decile, threshold-anchored) on validation data; verified monotonic event-rate gradients and a mathematical-identity cross-check against Phase 4's threshold metrics; avoided any approval/rejection/creditworthiness language",
+      "Experiment 17: reused Phase 4's own threshold sweep for 5 operating points (0.30/0.50/0.65/0.70/0.80); described tradeoffs without inventing a monetary cost model; retained 0.65 as the reference threshold",
+      "Experiment 18: added 95% Wilson confidence intervals to Phase 6's subgroup analysis and cross-tabulated subgroups against risk bands; classified findings as stable vs. statistically unreliable; made no fairness/legal claim",
+      "Experiment 19: wrote a 4-layer model-output interpretation framework (raw score / calibrated probability / binary classification / risk band), preserving non-causal SHAP framing from Phase 6",
+      "Experiment 20: wrote a structured decision-readiness synthesis answering all 11 required questions, explicitly distinguishing reproducibility/interpretability from production readiness, explicitly not recommending deployment",
+      "Wrote tests/test_phase7_models.py (24 tests) covering leakage, immutability, determinism, provenance, and causal-language checks; ran the full combined suite -- 71/71 passed",
+      "Re-verified Phase 4, Phase 5, and Phase 6 artifacts remained byte-identical (MD5 checksums) throughout Phase 7",
+      "Verified no git repository exists in this environment; reported this factually rather than initializing one",
+      "Wrote all 8 Phase 7 reports and checkpoint logs",
+      "Did not start Phase 8, API, UI, dashboard, chatbot, or deployment work"
+    ],
+    "failed_tasks": [],
+    "warnings": [
+      "Sigmoid-calibrated probabilities cannot be classified at the locked threshold (0.65) at all -- maximum predicted value is 0.4957",
+      "Isotonic-calibrated probabilities collapse to 0.5% recall at the locked threshold -- confirms threshold non-transferability across probability scales",
+      "No monetary cost model exists for false positives vs. false negatives -- Experiment 17 describes tradeoffs only, does not recommend a cost-optimal threshold",
+      "Subgroup findings (gender, age, education, income) are statistically stable but not evaluated against any fairness, discrimination, or legal-compliance standard",
+      "The 'Academic degree' education subgroup (n=33, 0 positive cases) remains statistically unreliable and is excluded from all conclusions",
+      "No git repository exists anywhere in the accessible filesystem for this project"
+    ],
+    "assumptions": [],
+    "decisions": [
+      "Did not adopt calibration; retained raw XGBoost output as the locked model's interpretation for ranking and classification",
+      "Did not change the locked threshold (0.65) or the locked model/hyperparameters/feature set",
+      "Built risk bands on the raw locked score rather than a calibrated probability, consistent with the calibration decision",
+      "Reused Phase 4/5/6 artifacts wherever possible (calibration predictions, threshold sweep, subgroup metrics) rather than recomputing, to avoid introducing any inconsistency",
+      "Explicitly distinguished model selection (not reopened) from probability calibration (evaluated, not adopted) throughout Experiment 15",
+      "Did not make any fairness, discrimination, bias-certification, or legal/regulatory-compliance claim in Experiment 18",
+      "Did not recommend deployment or production readiness in Experiment 20"
+    ],
+    "validation_results": [
+      {
+        "check": "project identity re-verified, no FinGuide contamination",
+        "result": "pass",
+        "detail": "repo-wide case-insensitive search, all hits self-referential"
+      },
+      {
+        "check": "Phase 7 plan written and repository inspected before execution",
+        "result": "pass",
+        "detail": "reports/phase_7/PHASE_7_PLAN.md"
+      },
+      {
+        "check": "no contradiction found between repository and phase instructions",
+        "result": "pass",
+        "detail": "locked model config and test-label-unavailability finding both matched exactly"
+      },
+      {
+        "check": "calibration decision reuses Phase 5 artifacts, no retraining",
+        "result": "pass",
+        "detail": "verified by test_calibration_decision_reuses_phase5_cached_predictions, test_calibration_metrics_match_phase5_source_values"
+      },
+      {
+        "check": "risk bands deterministic and monotonic",
+        "result": "pass",
+        "detail": "verified by test_risk_bands_are_deterministic_and_well_formed, test_risk_bands_event_rate_is_monotonic_within_each_scheme"
+      },
+      {
+        "check": "threshold analysis reuses Phase 4 sweep exactly",
+        "result": "pass",
+        "detail": "verified by test_threshold_operating_points_match_phase4_source_exactly"
+      },
+      {
+        "check": "locked threshold and model unchanged",
+        "result": "pass",
+        "detail": "verified by test_locked_threshold_not_changed_anywhere_in_phase7"
+      },
+      {
+        "check": "subgroup denominators correct",
+        "result": "pass",
+        "detail": "verified by test_subgroup_denominators_match_phase6_source, test_subgroup_gender_denominators_sum_to_validation_population"
+      },
+      {
+        "check": "no test-set leakage into any Phase 7 artifact",
+        "result": "pass",
+        "detail": "verified by test_no_test_set_sk_id_curr_used_in_phase7_results, test_no_test_target_values_referenced_in_phase7_source"
+      },
+      {
+        "check": "no causal language in generated reports",
+        "result": "pass",
+        "detail": "verified by test_no_obvious_causal_language_in_phase7_reports (best-effort static scan)"
+      },
+      {
+        "check": "all machine-readable outputs valid",
+        "result": "pass",
+        "detail": "verified by test_all_phase7_json_files_are_valid, test_all_phase7_csv_files_are_non_empty_and_well_formed"
+      },
+      {
+        "check": "all required figures generated",
+        "result": "pass",
+        "detail": "verified by test_all_required_phase7_figures_exist"
+      },
+      {
+        "check": "Phase 4/5/6 artifacts unchanged",
+        "result": "pass",
+        "detail": "MD5 checksums re-verified, byte-identical"
+      },
+      {
+        "check": "tests",
+        "result": "pass",
+        "detail": "24/24 new tests passed; 71/71 combined with Phases 4-6"
+      },
+      {
+        "check": "no API/UI/deployment/Phase 8 work started",
+        "result": "pass",
+        "detail": "confirmed by directory listing, no such code exists"
+      },
+      {
+        "check": "git status accurately reported",
+        "result": "pass",
+        "detail": "confirmed no git repository exists; reported factually, not fabricated"
+      }
+    ]
+  },
+  "phase_6": {
+    "status": "completed",
+    "summary": "Final model validation, risk interpretation, and held-out test evaluation. Verified project identity and audited the locked Phase 4/5 final model configuration (122 features, excluded {sk_id_curr, target, is_train}, XGBoost hyperparameters, computed scale_pos_weight, seed 42, threshold 0.65) against the actual repository state before touching anything -- no discrepancy found. Wrote a model-lock record before any test-set code ran. Critical finding: the 48,744-row held-out test set has zero populated TARGET labels (a genuine, pre-existing structural property of the Home Credit Default Risk Kaggle dataset, independently re-verified and consistent with a hard assertion already present in Phase 4's own final_model.py) -- reported explicitly per the phase's own stop condition rather than inventing test metrics. Generated held-out test predictions (probabilities only, no metrics) and verified them two ways: reloading Phase 4's cached all-data-refit pipeline under the current xgboost 2.1.4, and performing a fully independent fresh refit -- both matched Phase 4's published predictions to within 2.98e-08. Synthesized (without re-fitting) Phase 5's calibration evidence into an explicit ranking-vs-probability recommendation (raw output = ranking score; isotonic calibration available but not adopted). Installed shap and computed exact TreeExplainer global feature importance on a deterministic validation sample, confirming ext_source_mean as the #1 feature for a third independent time (Phase 3 univariate, Phase 4 multivariate, Phase 6 SHAP). Produced 4 deterministic local (applicant-level) explanations. Performed error analysis and a new subgroup/fairness-adjacent analysis (gender, age, education, income) on the internal validation set (substituting for the label-less test set, documented explicitly). Wrote a final reproducible model manifest. Wrote 19 new tests (47/47 combined with Phase 4+5). Verified Phase 4 and Phase 5 artifacts remained byte-identical throughout. No model, hyperparameter, threshold, or feature-set change was made. No API/UI/deployment/Phase 7 work started. See reports/phase_6/ and logs/PHASE_6_EXECUTION_LOG.md.",
+    "completed_tasks": [
+      "Verified project identity as FinRisk (no FinGuide contamination, repo-wide case-insensitive search) before touching anything",
+      "Audited the locked Phase 4/5 final model configuration against the live repository state (final_model_selection.json, final_model.py, train_models.py, phase4_splits.json) -- confirmed 122 features, excluded columns, hyperparameters, scale_pos_weight, seed, threshold all match exactly; no discrepancy found",
+      "Wrote results/phase_6/MODEL_LOCK.json before any test-set prediction/evaluation code ran",
+      "Verified the held-out test set (48,744 rows, zero overlap with train/validation) and discovered/documented that TARGET is null for 100% of these rows -- a genuine dataset property, not a defect -- and reported this per the phase's own stop condition rather than inventing test metrics",
+      "Generated held-out test predictions from the locked model and verified them two independent ways (cached-pipeline reload under a newer xgboost version, and a fully fresh refit) against Phase 4's original predictions -- both matched to within 2.98e-08",
+      "Documented why a validation-vs-test generalization comparison cannot be honestly performed, rather than substituting validation numbers under a misleading label",
+      "Synthesized Phase 5's calibration evidence (not re-fit) into an explicit ranking-vs-probability-interpretation recommendation for the locked model",
+      "Installed shap and computed exact TreeExplainer global feature importance (deterministic 5,000-row stratified validation sample, seed 42), verified SHAP additivity directly, and compared results against Phase 3/4 findings",
+      "Produced 4 deterministic applicant-level local explanations (one per confusion-matrix category), framed explicitly as model explanations, not causal or financial-advice claims",
+      "Performed error analysis (confirmed Phase 4's exact confusion counts, added a targeted SHAP-informed cross-check) and a new subgroup analysis (gender, age band, education, income band) on the internal validation set, since the held-out test set has no labels to support either analysis -- substitution documented explicitly at every point",
+      "Wrote a reproducible final model manifest (results/phase_6/final_model_manifest.json) covering configuration, row counts, calibration status, software versions, and artifact paths",
+      "Wrote tests/test_phase6_models.py (19 tests) and ran the full combined suite -- 47/47 passed",
+      "Re-verified Phase 4 and Phase 5 artifacts remained byte-identical (MD5 checksums) throughout Phase 6",
+      "Wrote all 6 Phase 6 reports and checkpoint logs",
+      "Did not start any API/UI/dashboard/chatbot/deployment work or Phase 7"
+    ],
+    "failed_tasks": [],
+    "warnings": [
+      "Held-out test set has no usable labels -- a permanent structural limitation of this dataset, not fixable within this project without a different data source",
+      "SHAP interpretability was computed on a 5,000-row deterministic sample of the internal validation set, not the full population, for compute-time reasons",
+      "Subgroup and error analyses substitute the internal validation set for the held-out test set (labels unavailable) -- explicitly documented, not silent",
+      "SHAP-value-vs-feature-value direction correlations are not meaningful for ordinal-encoded categorical features and are flagged as such",
+      "The 'Academic degree' education subgroup (n=33, 0 positives) is statistically unreliable and excluded from summary conclusions",
+      "No calibration was fit or adopted in Phase 6 -- raw model output should be treated as a ranking score, not a literal probability"
+    ],
+    "assumptions": [],
+    "decisions": [
+      "Reported held-out test label unavailability explicitly rather than inventing test metrics or silently substituting validation numbers under a 'test' label",
+      "Reused Phase 4's cached all-data-refit pipeline for primary Phase 6 test predictions, cross-checked against an independent fresh refit, rather than trusting either alone",
+      "Performed all label-dependent Phase 6 analyses on the internal validation set with the substitution stated explicitly",
+      "Did not fit or adopt any calibrator in Phase 6, consistent with Phase 5's scope decision and the instruction not to reopen model-selection decisions",
+      "Did not change the final model, hyperparameters, feature set, or threshold for any reason"
+    ],
+    "validation_results": [
+      {
+        "check": "project identity re-verified, no FinGuide contamination",
+        "result": "pass",
+        "detail": "repo-wide case-insensitive search, all hits self-referential"
+      },
+      {
+        "check": "locked model configuration matches Phase 4/5 record exactly",
+        "result": "pass",
+        "detail": "122 features, excluded {sk_id_curr,target,is_train}, hyperparameters, scale_pos_weight, seed 42, threshold 0.65 all re-verified programmatically"
+      },
+      {
+        "check": "model-lock record written before test-set code ran",
+        "result": "pass",
+        "detail": "results/phase_6/MODEL_LOCK.json"
+      },
+      {
+        "check": "held-out test set size and disjointness",
+        "result": "pass",
+        "detail": "48,744 rows, zero overlap with 246,008 train / 61,503 validation"
+      },
+      {
+        "check": "test label availability honestly assessed",
+        "result": "pass with finding",
+        "detail": "0 of 48,744 rows have a populated target -- reported explicitly, no metric invented"
+      },
+      {
+        "check": "test predictions generated, no NaN/Inf, correct row count",
+        "result": "pass",
+        "detail": "results/phase_6/phase6_test_predictions.csv, 48,744 rows"
+      },
+      {
+        "check": "locked model reproducibility",
+        "result": "pass",
+        "detail": "cached-pipeline reload and fresh refit both match Phase 4's predictions to 2.98e-08"
+      },
+      {
+        "check": "threshold not optimized on test data",
+        "result": "pass",
+        "detail": "0.65 applied directly from the lock record; no test-set threshold search exists anywhere in Phase 6 code"
+      },
+      {
+        "check": "no test labels used for fitting/tuning",
+        "result": "pass",
+        "detail": "no Phase 6 script loads target values for the held-out test population at any point"
+      },
+      {
+        "check": "global feature interpretation",
+        "result": "pass",
+        "detail": "SHAP TreeExplainer, additivity verified to 4.5e-06, ext_source_mean confirmed #1"
+      },
+      {
+        "check": "local explanations",
+        "result": "pass",
+        "detail": "4 deterministic applicant-level explanations, framed as model explanations not causal claims"
+      },
+      {
+        "check": "error analysis",
+        "result": "pass",
+        "detail": "confusion counts reproduced exactly from Phase 4 (TP=2297,TN=49904,FP=6634,FN=2668)"
+      },
+      {
+        "check": "subgroup analysis",
+        "result": "pass with findings",
+        "detail": "gender/age/education/income breakdowns computed; small subgroup (n=33) flagged unreliable; no fairness/legal claims made"
+      },
+      {
+        "check": "no causal language in interpretability reports",
+        "result": "pass",
+        "detail": "verified by direct text review of all Phase 6 reports"
+      },
+      {
+        "check": "Phase 4 artifacts unchanged",
+        "result": "pass",
+        "detail": "MD5 checksums re-verified, byte-identical"
+      },
+      {
+        "check": "Phase 5 artifacts unchanged",
+        "result": "pass",
+        "detail": "MD5 checksums re-verified, byte-identical"
+      },
+      {
+        "check": "tests",
+        "result": "pass",
+        "detail": "19/19 new tests passed; 47/47 combined with Phase 4+5"
+      },
+      {
+        "check": "no API/UI/deployment/Phase 7 work started",
+        "result": "pass",
+        "detail": "confirmed by directory listing, no such code exists"
+      }
+    ]
+  },
+  "phase_5": {
+    "status": "completed",
+    "summary": "Model optimization, calibration, and operating-point validation on top of the Phase 4 baseline. Verified project identity and re-read all Phase 4 reports/checkpoint before writing code; wrote and got approval for a Phase 5 plan before running any experiment. Ran Experiment 11 (16-candidate budgeted XGBoost hyperparameter search, RandomState(42), candidate_0 exactly reproduced the Phase 4 checkpoint; best candidate_15 crossed the mechanical 0.003 PR-AUC decision-aid threshold but a paired bootstrap significance test found the improvement marginal, not robust -- NOT promoted). Ran Experiment 12 (fair weighted-vs-unweighted comparison reusing Phase 4's cached predictions with zero retraining; found scale_pos_weight does not provide a genuine ranking benefit, mainly relocates the probability distribution -- resolved Phase 4's own open question). Diagnosed and fixed an xgboost 2.0.3/scikit-learn 1.7.2 tag-resolution incompatibility with CalibratedClassifierCV by upgrading to xgboost 2.1.4, verified safe via an exact-match regression check against Phase 4's cached predictions and a full 28-test suite pass. Ran Experiment 13 (leakage-safe calibration of candidates 0 and 15, sigmoid and isotonic; found a genuine, substantial Brier score improvement, ~0.17 to ~0.066, below the base-rate-only floor -- with an explicit caveat that accompanying ROC-AUC/PR-AUC increases are confounded with CalibratedClassifierCV's internal ensembling). Ran Experiment 14 (operating-point analysis across 4 candidates; found threshold 0.65 is specific to the weighted model's probability scale and catastrophic for unweighted/calibrated variants). Kept the Phase 4 XGBoost model and threshold 0.65 as the reference model -- no experiment produced evidence strong enough to justify replacing it; no final refit performed; no new held-out test predictions generated; results/phase_4/ artifacts verified byte-identical (checksum) to their pre-Phase-5 state. 13/13 new tests passed (28/28 combined with Phase 4). See reports/phase_5/ and logs/PHASE_5_EXECUTION_LOG.md.",
+    "completed_tasks": [
+      "Read PROJECT_STATE.json and the full PHASE_4_CHECKPOINT.json before writing any Phase 5 code",
+      "Re-read all 7 Phase 4 reports and inspected all 15 Phase 4 model-code modules and the 13-row experiment_registry.csv",
+      "Recorded MD5 checksums of results/phase_4/model_comparison.csv and results/phase_4/final_test_predictions.csv as an immutability baseline before any Phase 5 code ran",
+      "Wrote reports/phase_5/PHASE_5_PLAN.md and stopped for explicit user approval before running any experiment",
+      "Incorporated 12 explicit methodological clarifications from the user (execution order, cached-prediction reuse for Experiment 12, leakage-safe calibration protocol, evidence-only Experiment 14 scope, immutable Phase 4 baseline reference, 0.003 delta as decision-aid not significance test, no writes under phase_4 paths, no premature final refit, per-experiment reproducibility recording, no forced model promotion, no auto-promotion of a better configuration without review) before executing",
+      "Built src/models/phase5_utils.py (phase5-scoped directory helper, avoids modifying results_io.py)",
+      "Ran Experiment 11: built src/models/hyperparameter_search.py, generated 16 deterministic candidates (candidate 0 = exact Phase 4 baseline), trained all 16 in 3 time-budgeted batches, verified candidate_0 reproduced the Phase 4 checkpoint exactly, ran a paired stratified bootstrap significance test (2000 resamples) on the top candidate vs. baseline, and did not promote it given marginal (not robust) evidence",
+      "Ran Experiment 12: built src/models/weighted_vs_unweighted.py, reused Phase 4's cached weighted/unweighted predictions with zero retraining, ran the full 19-threshold sweep for both, and resolved Phase 4's own open question about scale_pos_weight's genuine benefit",
+      "Diagnosed and fixed an xgboost 2.0.3/scikit-learn 1.7.2 tag-resolution incompatibility that broke CalibratedClassifierCV, by upgrading to xgboost 2.1.4 after confirming no extra GPU dependency, and verified the upgrade changes no previously-computed Phase 4 result via an exact-match regression check plus a full 28-test suite pass",
+      "Ran Experiment 13: built src/models/calibration_phase5.py implementing and documenting a leakage-safe calibration protocol (fit on internal-training rows only, validation used strictly once for scoring), calibrated candidates 0 and 15 with both sigmoid and isotonic methods, and explicitly caveated the ROC-AUC/PR-AUC changes as confounded with CV-ensembling",
+      "Ran Experiment 14: built src/models/operating_point_analysis.py, reused cached predictions only for 4 candidates, ran the full 19-threshold sweep for each, and found threshold 0.65 does not transfer across models with different probability scales",
+      "Wrote tests/test_phase5_models.py (13 tests: candidate-generation determinism, exact baseline reproduction, cached-prediction reuse verification, calibration leakage-safety row-count checks, an operating-point regression check against Phase 4's own published threshold=0.65 numbers, output schema checks, and a checksum + static-source-code check that no Phase 4 artifact was modified) -- 13/13 passed, 28/28 combined with Phase 4's suite",
+      "Wrote all 6 Phase 5 reports (HYPERPARAMETER_SEARCH, WEIGHTED_VS_UNWEIGHTED, CALIBRATION_ANALYSIS, OPERATING_POINT_ANALYSIS, PHASE_5_REPORT, PHASE_5_VALIDATION) plus the PHASE_5_PLAN written pre-execution",
+      "Wrote logs/PHASE_5_{ERRORS,COMMANDS,EXECUTION_LOG}.md and logs/PHASE_5_CHECKPOINT.json",
+      "Updated logs/PROJECT_STATE.json",
+      "Confirmed no Phase 4 artifact was modified (checksum-verified) and no final refit or new held-out test predictions were produced"
+    ],
+    "failed_tasks": [],
+    "warnings": [
+      "Experiment 11 is a budgeted 16-candidate random search, not exhaustive grid search (full grid would be 32,400 combinations) -- candidate 15's marginal result should not be read as the best possible XGBoost configuration",
+      "Candidate 15 was selected as best-of-15 randomly sampled candidates, a multiple-comparisons setting that mechanically inflates the observed best value even under a null hypothesis of no true difference",
+      "Experiment 13's post-calibration ROC-AUC/PR-AUC increases are confounded with CalibratedClassifierCV's internal 5-fold ensemble-averaging effect and are not cleanly attributable to calibration alone",
+      "No monetary cost model was used in Experiment 14; 0.65 remains a statistical (max-F1) reference point, not a business-validated operating threshold",
+      "Threshold 0.65 does not transfer across models with different probability-scaling properties -- a genuine finding, not an analysis-quality caveat",
+      "xgboost was upgraded from 2.0.3 to 2.1.4 mid-phase to fix a real compatibility bug; verified not to change any Phase 4 result, but this is a real dependency-version change to the environment, documented in logs/PHASE_5_ERRORS.md"
+    ],
+    "assumptions": [
+      "The 0.003 PR-AUC delta figure was treated strictly as a decision aid per instruction, not a significance test -- the actual promotion decision was based on the paired bootstrap test result, which found only marginal, not robust, evidence"
+    ],
+    "decisions": [
+      "Ran Experiment 11 first, as instructed, before any other experiment",
+      "Reused Phase 4's cached weighted/unweighted predictions exactly for Experiment 12, performed zero retraining",
+      "Fixed the xgboost/scikit-learn CalibratedClassifierCV incompatibility via a verified-safe library upgrade rather than a workaround wrapper class (the wrapper approach was tested and found not to fix the issue)",
+      "Implemented calibration with a documented, test-verified leakage-safe protocol (fit on training-fold data only, validation used strictly for scoring)",
+      "Did not promote candidate_15 to be the new reference model despite crossing the mechanical 0.003 PR-AUC threshold, because the paired bootstrap test found only marginal, not robust, evidence",
+      "Did not adopt calibration or any recalibrated model in this phase, despite a genuine measured Brier score improvement, because Experiment 13 was measurement only per the authorization and the ROC-AUC/PR-AUC changes are confounded with CV-ensembling",
+      "Did not perform a final refit or generate new held-out test predictions -- Phase 5 findings are presented as evidence for review, not automatically promoted",
+      "Kept Phase 4's XGBoost configuration and threshold 0.65 as the reference model and threshold"
+    ],
+    "validation_results": [
+      {
+        "check": "project identity and Phase 4 baseline re-verified before starting",
+        "result": "pass",
+        "detail": "PROJECT_STATE.json, PHASE_4_CHECKPOINT.json, all 7 Phase 4 reports, and Phase 4 model code read before any Phase 5 code was written"
+      },
+      {
+        "check": "Phase 5 plan approved before execution",
+        "result": "pass",
+        "detail": "reports/phase_5/PHASE_5_PLAN.md approved by user before any experiment ran"
+      },
+      {
+        "check": "execution order 11->12->13->14",
+        "result": "pass",
+        "detail": "confirmed in logs/PHASE_5_EXECUTION_LOG.md"
+      },
+      {
+        "check": "existing split/seed reused unchanged",
+        "result": "pass",
+        "detail": "data/interim/phase4_splits.json (246,008/61,503/48,744 rows), random_state=42, reused by all 4 experiments"
+      },
+      {
+        "check": "no test-set access or tuning",
+        "result": "pass",
+        "detail": "48,744-row held-out test set never loaded by any Phase 5 script"
+      },
+      {
+        "check": "leakage-safe calibration",
+        "result": "pass",
+        "detail": "CalibratedClassifierCV fit on 246,008 internal-training rows only; validation (61,503 rows) scored exactly once; verified by test, not just claimed"
+      },
+      {
+        "check": "no fabricated metrics",
+        "result": "pass",
+        "detail": "brier_improvement verified equal to the measured delta for every row; all reported numbers trace to an executed script's output file"
+      },
+      {
+        "check": "PR-AUC primary ranking metric, accuracy never used to rank",
+        "result": "pass",
+        "detail": "consistent across all 4 experiments"
+      },
+      {
+        "check": "0.003 threshold used as decision aid, backed by a real significance test",
+        "result": "pass",
+        "detail": "candidate_15 crossed 0.003 but was NOT promoted after a paired bootstrap test found the improvement marginal"
+      },
+      {
+        "check": "no Phase 4 artifact modified",
+        "result": "pass",
+        "detail": "MD5 checksums of results/phase_4/model_comparison.csv and final_test_predictions.csv byte-identical to pre-Phase-5 state, verified by test_phase4_result_files_unchanged"
+      },
+      {
+        "check": "no premature final refit or new test predictions",
+        "result": "pass",
+        "detail": "no script in Phase 5 calls a refit-on-all-labeled-rows routine or writes any test-prediction file"
+      },
+      {
+        "check": "no model forced when improvement not genuine",
+        "result": "pass",
+        "detail": "candidate_15 not promoted despite crossing the mechanical threshold"
+      },
+      {
+        "check": "no auto-promotion of a potentially better configuration",
+        "result": "pass",
+        "detail": "candidate_15 and isotonic-calibrated candidate_0 both documented as evidence for review only, per PHASE_5_REPORT.md"
+      },
+      {
+        "check": "tests",
+        "result": "pass",
+        "detail": "13/13 new tests passed; 28/28 combined with Phase 4's suite; 0 failed, 0 skipped"
+      }
+    ]
+  },
+  "phase_3": {
+    "status": "completed",
+    "summary": "EDA and statistical diagnostics on applicant_features. Found and fixed one genuine Phase 2 SQL bug (cross-engine column-casing) before EDA could run, with full regression verification. Ran 10 EDA analysis parts (sanity, target, univariate, missingness, target-vs-feature, correlation, outliers, association/mutual-information, SAFE-vs-ABLATION, feature eligibility) against the full 356,255-row table, generated 9 visualizations, and produced 8 markdown reports plus a mechanical 125-column KEEP/KEEP WITH TRANSFORMATION/KEEP BUT HANDLE MISSINGNESS/DROP classification. No model trained, no feature dropped/capped/transformed in applicant_features itself. See reports/phase_3/ and logs/PHASE_3_EXECUTION_LOG.md.",
+    "completed_tasks": [
+      "Re-read all Phase 1/2 reports, feature_queries.sql, build_features.py, validate_features.py, and PROJECT_STATE.json before starting",
+      "Diagnosed and fixed a genuine cross-engine column-casing bug in database/feature_queries.sql (29 pass-through columns retained uppercase source-CSV casing due to DuckDB's unaliased-column case-preservation behavior; also broke the file's own cross-engine-portability claim)",
+      "Rebuilt applicant_features from the corrected SQL and re-ran Phase 2's own validate_features.py as a regression check -- overall_pass True, 356,255 rows and grain unchanged",
+      "Built src/eda/compute_eda.py covering Parts 1-10 (sanity check, target analysis, univariate stats, missingness analysis, target-vs-feature, correlation/redundancy, outlier analysis, association proxies + mutual information, SAFE-vs-ABLATION comparison, feature eligibility table)",
+      "Diagnosed and fixed two EDA performance bottlenecks (unvectorized per-pair Spearman correlation loop; full-scale mutual_info_classif) to fit the environment's per-command wall-clock budget -- final run completed in 61s",
+      "Built src/eda/make_figures.py and generated all 9 required visualization categories to reports/phase_3/figures/",
+      "Diagnosed and fixed a seaborn boxplot palette bug and a figure title/subplot-overlap bug; visually spot-checked 2 of 9 figures",
+      "Wrote reports/phase_3/PHASE_3_REPORT.md, TARGET_ANALYSIS.md, FEATURE_DISTRIBUTIONS.md, MISSINGNESS_ANALYSIS.md, CORRELATION_ANALYSIS.md, OUTLIER_ANALYSIS.md, PREPROCESSING_PLAN.md, FEATURE_SELECTION_DECISIONS.md",
+      "Wrote logs/PHASE_3_ERRORS.md, PHASE_3_COMMANDS.txt, PHASE_3_EXECUTION_LOG.md",
+      "Updated logs/PROJECT_STATE.json"
+    ],
+    "failed_tasks": [],
+    "warnings": [
+      "amt_income_total's maximum value (117,000,000, a >130x jump from its own p99.9 of 900,000, skewness 403.6) is flagged as a likely data-quality anomaly -- not corrected in applicant_features, deferred to Phase 4",
+      "bureau_total_debt has a negative minimum (-6,981,558) -- tentatively attributed to legitimate negative AMT_CREDIT_SUM_DEBT values in the raw bureau source data, but NOT independently re-verified against bureau.csv in Phase 3; flagged as an assumption",
+      "cc_max_utilization has a small tail of extreme values (max 11.78x credit limit, 103 rows beyond p99.9) that may partially reflect stale/incorrect AMT_CREDIT_LIMIT_ACTUAL values rather than genuine over-limit behavior -- not correctable with confidence from the data alone",
+      "The bureau/POS/previous-application count-family redundancy cluster (7 pairs, Pearson r 0.82-0.95) is the strongest redundancy signal found; not reduced in Phase 3, flagged as the top Phase 4 dimensionality-reduction candidate",
+      "bureau_balance SAFE vs ABLATION variants remain both present (10 columns); the choice between them is deferred to Phase 4's model-driven comparison, only their distributional similarity (all 5 pairs Pearson r >= 0.99) was assessed in Phase 3",
+      "Mutual information (Part 8) was computed on a 50,000-row TARGET-stratified sample, not the full 307,511 train rows, for computational tractability -- documented explicitly wherever the results are reported, not presented as full-dataset results"
+    ],
+    "assumptions": [
+      "bureau_total_debt's negative minimum is assumed to reflect legitimate negative raw AMT_CREDIT_SUM_DEBT values per general knowledge of Home Credit's bureau data documentation, not independently re-confirmed against bureau.csv this phase",
+      "amt_income_total's extreme maximum is assumed to be a data-quality anomaly (likely data-entry error) based purely on its own statistical discontinuity, not confirmed against any external source or business rule"
+    ],
+    "decisions": [
+      "Fixed the Phase 2 SQL column-casing bug in database/feature_queries.sql rather than working around it in Phase 3 Python, since it violated the project's documented naming convention and its own cross-engine-portability claim -- judged to meet the 'genuine bug' bar for touching frozen Phase 2 SQL",
+      "Used a mechanical, auditable rule (DROP for non-features; KEEP WITH TRANSFORMATION for 0%-missing + skewed/outlier-flagged; KEEP BUT HANDLE MISSINGNESS for any missing%>0; KEEP otherwise) to classify all 125 columns for Phase 4, rather than deciding case-by-case",
+      "Did not drop, cap, winsorize, or transform any feature in applicant_features itself -- every outlier/skew/redundancy finding is a documented Phase 4 recommendation only",
+      "Retained every feature in the count-family and other high-correlation pairs rather than pruning for redundancy -- deferred dimensionality reduction to Phase 4's model-driven (regularization/importance-based) process",
+      "Computed mutual information on a stratified 50,000-row sample rather than the full train set, documented explicitly as a tractability choice separate from any modeling decision"
+    ],
+    "validation_results": [
+      {
+        "check": "row count / unique SK_ID_CURR",
+        "result": "pass",
+        "detail": "356,255 = 356,255"
+      },
+      {
+        "check": "train/test row counts",
+        "result": "pass",
+        "detail": "307,511 + 48,744 = 356,255, matches Phase 1/2"
+      },
+      {
+        "check": "target distribution (train)",
+        "result": "pass",
+        "detail": "0: 282,686, 1: 24,825 -- matches Phase 1/2 exactly"
+      },
+      {
+        "check": "infinite values",
+        "result": "pass",
+        "detail": "0 found across all numeric columns"
+      },
+      {
+        "check": "constant columns",
+        "result": "pass",
+        "detail": "0 found"
+      },
+      {
+        "check": "duplicate feature-column pairs",
+        "result": "pass",
+        "detail": "0 found (hash-screened, .equals()-confirmed)"
+      },
+      {
+        "check": "duplicate rows",
+        "result": "pass",
+        "detail": "0 found (excluding SK_ID_CURR)"
+      },
+      {
+        "check": "post-SQL-fix regression check",
+        "result": "pass",
+        "detail": "re-ran Phase 2's validate_features.py against rebuilt applicant_features -- overall_pass True, 356,255 rows, grain intact, target distribution unchanged"
+      },
+      {
+        "check": "column casing after fix",
+        "result": "pass",
+        "detail": "DESCRIBE applicant_features shows 0 non-lowercase columns, down from 29"
+      },
+      {
+        "check": "figure generation",
+        "result": "pass",
+        "detail": "9/9 figures generated without error; 2/9 visually spot-checked and confirmed correct"
+      }
+    ]
+  },
+  "phase_2": {
+    "status": "completed",
+    "summary": "Built applicant_features: 356,255 rows (one per SK_ID_CURR), 125 columns (122 feature columns + sk_id_curr + target + is_train), aggregating application-time data with 6 independently-aggregated historical feature families via LEFT JOIN (never chained INNER JOIN). All validation checks passed including a manual spot-check against raw data. See reports/phase_2/ and logs/PHASE_2_EXECUTION_LOG.md.",
+    "completed_tasks": [
+      "Re-read all Phase 1 reports and project state before starting",
+      "Ran additional empirical pre-investigation queries (category distributions, FLAG_OWN_CAR/OWN_CAR_AGE relationship, payment-delay sign convention, bureau_balance.STATUS meanings, zero-denominator edge cases)",
+      "Wrote and internally reviewed reports/phase_2/FEATURE_PROPOSAL.md (~122 proposed features across 7 families) before implementation",
+      "Implemented database/feature_queries.sql: 8 modular views/tables, aggregate-then-LEFT-JOIN architecture, safe division throughout",
+      "Caught and fixed a UNION ALL column-misalignment defect in application_base during self-review, before execution",
+      "Built src/features/build_features.py (orchestrator) and src/features/validate_features.py (automated validation)",
+      "Ran build_features.py: succeeded on first execution, 29.0s, applicant_features created with correct grain",
+      "Ran validate_features.py: all checks passed, including manual aggregation spot-check against raw tables for SK_ID_CURR 100003 and structural-zero-vs-NULL spot-check for SK_ID_CURR 378485",
+      "Investigated and documented the one reported validation finding (inst_payment_completion_ratio > 1 for 11.24% of applicants) as legitimate overpayment behavior, not a defect",
+      "Wrote reports/phase_2/FEATURE_CATALOG.md, LEAKAGE_DECISIONS.md, DATA_CLEANING_DECISIONS.md, PHASE_2_REPORT.md",
+      "Wrote logs/PHASE_2_ERRORS.md, PHASE_2_COMMANDS.txt, PHASE_2_EXECUTION_LOG.md",
+      "Updated logs/PROJECT_STATE.json"
+    ],
+    "failed_tasks": [],
+    "warnings": [
+      "bureau_balance features lose 11.43% of source rows unavoidably (orphaned SK_ID_BUREAU not present in bureau, cannot be attributed to any applicant via any join path in this dataset)",
+      "inst_payment_completion_ratio > 1 for 40,027 applicants (11.24%) -- reported, not capped; deferred to Phase 3/4",
+      "Postgres was not executed this session for the feature SQL either (same as Phase 1) -- feature_queries.sql is written to be Postgres-compatible but only verified against DuckDB",
+      "~71% of applicants (252,697/356,255) have no credit_card_balance history at all -- structural nulls for the entire credit-card feature family, verified and documented, not a bug"
+    ],
+    "assumptions": [
+      "DAYS_EMPLOYED = 365243 is assumed to mean 'not currently employed' -- inferred from the value's invalidity, not confirmed by official documentation",
+      "The '30 days' severity threshold used in pos_severe_dpd_incidence and inst_severe_late_count is a judgment call for interpretability, not derived from an official definition"
+    ],
+    "decisions": [
+      "Aggregate pos_cash_balance, credit_card_balance, and installments_payments directly by SK_ID_CURR rather than via previous_application/SK_ID_PREV, to avoid losing 3.41%/28.20%/9.19% of rows to orphaned foreign keys",
+      "Build both SAFE (MONTHS_BALANCE < 0) and ABLATION (<= 0) variants of every bureau_balance feature rather than choosing one",
+      "No global imputation in Phase 2; only two structural analytical-layer cleaning decisions (DAYS_EMPLOYED sentinel -> NULL + is_employed flag; OWN_CAR_AGE left as-is after confirming structural nullity), raw tables never modified",
+      "Exclude bureau.CREDIT_CURRENCY (99.92% single value) and ~40 building/apartment _AVG/_MODE/_MEDI application columns as a block, for redundancy/interpretability, not leakage",
+      "Consolidate 20 individual FLAG_DOCUMENT_* flags into one document_count feature",
+      "Report the inst_payment_completion_ratio > 1 outlier tail rather than clipping it",
+      "Count-type aggregates default to 0 (structural absence) when an applicant has no historical rows; all other aggregates (AVG/MAX/SUM-of-amount/ratios) remain NULL (genuinely unknown)"
+    ],
+    "validation_results": [
+      {
+        "check": "grain (one row per SK_ID_CURR)",
+        "result": "pass",
+        "detail": "356,255 rows = 356,255 distinct SK_ID_CURR"
+      },
+      {
+        "check": "row preservation",
+        "result": "pass",
+        "detail": "raw application_train+test (356,255) = applicant_features row count"
+      },
+      {
+        "check": "target preservation",
+        "result": "pass",
+        "detail": "train TARGET distribution (0: 282686, 1: 24825) exactly matches Phase 1; 0 test rows with non-null target"
+      },
+      {
+        "check": "no duplicate SK_ID_CURR",
+        "result": "pass",
+        "detail": "0 duplicates"
+      },
+      {
+        "check": "null profile",
+        "result": "pass",
+        "detail": "125 columns checked, 0 fully-null columns"
+      },
+      {
+        "check": "non-negative range",
+        "result": "pass",
+        "detail": "39 count/ratio columns checked, 0 violations"
+      },
+      {
+        "check": "no infinite values",
+        "result": "pass",
+        "detail": "all ratio/utilization/incidence columns checked with isinf(), 0 violations"
+      },
+      {
+        "check": "manual aggregation spot-check",
+        "result": "pass",
+        "detail": "SK_ID_CURR 100003: inst_count, inst_total_paid, bureau_credit_count, prev_app_count all matched independently-recomputed raw values exactly"
+      },
+      {
+        "check": "structural-zero-vs-NULL spot-check",
+        "result": "pass",
+        "detail": "SK_ID_CURR 378485 (no bureau/previous-application history): counts=0, averages/sums=NULL as designed"
+      },
+      {
+        "check": "unit-ratio range (reported, not blocking)",
+        "result": "pass with findings",
+        "detail": "inst_payment_completion_ratio > 1 in 40,027 rows (11.24%), 0 rows < 0; investigated and explained as legitimate overpayment"
+      }
+    ]
+  },
+  "completed_tasks": [
+    "Environment capability probe (network, Postgres/Docker availability, disk)",
+    "Asked user how to source the dataset (network-restricted auto-download not possible)",
+    "Created full project directory scaffold",
+    "Wrote data/README.md with reproducible manual download procedure",
+    "Wrote requirements.txt, pyproject.toml, docker-compose.yml, .env.example, config/config.yaml",
+    "Drafted database/schema.sql, indexes.sql, constraints.sql for 6 tables from published documentation",
+    "Built src/ingestion/ pipeline (config, logging, file validation, schema inspection, relationship mapping, application-schema generation, orchestrator)",
+    "User placed downloaded dataset in data/raw/home-credit-default-risk/; moved files to data/raw/",
+    "Ran file-presence validation: all 8 required + 2 optional files present",
+    "Diagnosed and fixed DuckDB parameterized-DDL bug",
+    "Diagnosed and fixed a performance bug causing per-column full-CSV rescans",
+    "Diagnosed and fixed a DuckDB WAL-file IOException caused by the project mount's delete restriction",
+    "Profiled all 8 raw tables against real data (row/column counts, dtypes, null rates, duplicates, PK uniqueness)",
+    "Verified all 6 hand-drafted schemas exactly match real data (zero corrections needed)",
+    "Generated the 122-column application table DDL directly from the real CSV header",
+    "Checked all 6 foreign-key relationships empirically (orphan rates, cardinality) -- found 2 relationships with material orphan rates, documented rather than ignored",
+    "Verified TARGET distribution and semantics",
+    "Found and documented 3 real data-quality anomalies (DAYS_EMPLOYED sentinel, CODE_GENDER XNA, DAYS_CREDIT_ENDDATE long tail)",
+    "Verified temporal-field ranges empirically for the leakage assessment",
+    "Generated reports/phase_1/PHASE_1_DATA_DICTIONARY.md programmatically from verified data + official Home Credit column descriptions",
+    "Wrote PHASE_1_REPORT.md, PHASE_1_SCHEMA.md, PHASE_1_VALIDATION.md",
+    "Updated database/schema.sql and database/README.md status from PROVISIONAL to CONFIRMED",
+    "Wrote root README.md and LICENSE",
+    "-- Phase 2 -- see phase_2.completed_tasks above for full detail",
+    "Built applicant_features analytical table (356,255 rows x 125 columns) via database/feature_queries.sql",
+    "Wrote and validated Phase 2 feature engineering pipeline with automated + manual validation",
+    "Wrote all Phase 2 reports and checkpoint logs",
+    "-- Phase 3 -- see phase_3.completed_tasks above for full detail",
+    "Found and fixed a genuine cross-engine column-casing bug in feature_queries.sql, with regression verification",
+    "Ran full EDA (10 parts) against applicant_features and generated 9 visualizations",
+    "Wrote all 8 Phase 3 reports and checkpoint logs",
+    "-- Phase 4 -- see phase_4.completed_tasks above for full detail",
+    "Trained and compared 4 baseline models (Logistic Regression, Decision Tree, Random Forest, XGBoost) on the 122-feature Phase 3 baseline",
+    "Ran threshold analysis, PR/ROC curves, feature importance, redundancy/outlier/class-imbalance ablations, calibration, and error analysis",
+    "Selected final model and threshold using validation data only, refit on all labeled training data, generated held-out test predictions with no fabricated test metrics",
+    "Wrote all 7 Phase 4 reports and checkpoint logs",
+    "-- Phase 5 -- see phase_5.completed_tasks above for full detail",
+    "Ran a budgeted 16-candidate XGBoost hyperparameter search; found only marginal, non-robust evidence of improvement via a paired bootstrap significance test -- did not replace the Phase 4 model",
+    "Ran a fair weighted-vs-unweighted XGBoost comparison across the full threshold range using cached Phase 4 predictions; resolved Phase 4's own open question (scale_pos_weight does not provide a genuine ranking benefit)",
+    "Diagnosed and fixed an xgboost/scikit-learn compatibility bug (upgraded xgboost 2.0.3 -> 2.1.4), verified safe via exact-match regression check and full test suite",
+    "Ran leakage-safe calibration (sigmoid and isotonic) of the two strongest XGBoost candidates; found a genuine, substantial Brier score improvement with an explicit caveat about confounded ranking-metric changes",
+    "Ran an operating-point analysis across 4 candidates; found threshold 0.65 does not transfer across models with different probability scales",
+    "Kept the Phase 4 XGBoost model and threshold 0.65 as the reference model; performed no final refit and generated no new held-out test predictions",
+    "Wrote all 6 Phase 5 reports and checkpoint logs",
+    "-- Phase 6 -- see phase_6.completed_tasks above for full detail",
+    "Audited the locked Phase 4/5 final model configuration against the live repository state; confirmed no discrepancy",
+    "Discovered and documented that the held-out test set has zero populated TARGET labels (genuine dataset property) -- reported explicitly rather than inventing test metrics",
+    "Generated and reproducibility-verified held-out test predictions from the locked model (two independent methods, both matching Phase 4 to 2.98e-08)",
+    "Computed exact SHAP global and local feature interpretations, confirming ext_source_mean as the top feature for a third independent time",
+    "Performed error analysis and a new subgroup analysis on the internal validation set (test labels unavailable)",
+    "Wrote a reproducible final model manifest and 19 new tests (47/47 combined)",
+    "Verified Phase 4 and Phase 5 artifacts remained unchanged throughout",
+    "-- Phase 7 -- see phase_7.completed_tasks above for full detail",
+    "Ran the calibration decision experiment (reused Phase 5 artifacts, no retraining) and recommended retaining raw XGBoost output",
+    "Designed and compared 3 risk-band schemes on validation data with a mathematical-identity cross-check against Phase 4",
+    "Summarized threshold tradeoffs at 5 operating points, reusing Phase 4's own sweep, without inventing a cost model",
+    "Added confidence intervals to Phase 6's subgroup analysis and cross-tabulated against risk bands",
+    "Wrote a 4-layer model-interpretation framework and a decision-readiness synthesis explicitly not recommending deployment",
+    "Wrote 24 new tests (71/71 combined) and verified Phase 4/5/6 artifacts remained unchanged",
+    "-- Phase 8A -- see phase_8a above for full detail -- built src/inference/ around the LOCKED model, wrote 41 new tests (112/112 combined), verified Phase 4/5/6/7 artifacts remained unchanged",
+    "-- Phase 8B -- see phase_8b above for full detail -- built src/api/ as a thin FastAPI wrapper over Phase 8A, wrote 53 new tests (165/165 combined), verified Phase 4-8A artifacts and the locked model file remained unchanged",
+    "-- Final productization -- see final_productization above for full detail -- built Streamlit frontend, hardened backend config, fixed requirements.txt/.gitignore gaps, wrote README/final reports, prepared Docker/Render/Streamlit Cloud deployment files, added 22 new tests (187/187 combined)",
+    "-- GitHub publication -- see github_publication above for full detail -- removed frontend/deployment infrastructure, corrected documentation, security-audited, 178/178 tests passing, initialized git"
+  ],
+  "failed_tasks": [],
+  "warnings": [
+    "Postgres was never actually run against this project during this session (Phase 1 or 2) -- all SQL is written and ready but unexecuted against a live Postgres server. User must run `docker compose up -d` themselves to get a real Postgres instance.",
+    "bureau_balance.SK_ID_BUREAU has an 11.4% orphan rate against bureau.SK_ID_BUREAU (Phase 1 finding; Phase 2 consequence: 11.43% of bureau_balance rows unavoidably excluded from bureau_balance_features)",
+    "credit_card_balance.SK_ID_PREV has a 28.2% orphan rate against previous_application.SK_ID_PREV (Phase 1 finding; Phase 2 response: aggregated directly by SK_ID_CURR instead)",
+    "previous_application.RATE_INTEREST_PRIMARY / RATE_INTEREST_PRIVILEGED are 99.64% null -- likely unusable (not featured in Phase 2)",
+    "inst_payment_completion_ratio > 1 for 11.24% of applicants -- reported, not corrected, deferred to Phase 3/4",
+    "One stray diagnostic script (check_target_tmp.py) was created at the project root before the mount's no-delete restriction was understood; superseded by src/validation/check_target_and_known_anomalies.py, cannot be removed, documented in logs/PHASE_1_ERRORS.md",
+    "Leftover/unused data/interim/finrisk.duckdb + .wal files from before the working database was relocated to FINRISK_DUCKDB_PATH; harmless (gitignored), cannot be removed",
+    "-- Phase 3 -- see phase_3.warnings above for full detail",
+    "amt_income_total's extreme max (117,000,000) flagged as a likely data-quality anomaly, not corrected, deferred to Phase 4",
+    "bureau_total_debt's negative minimum tentatively explained but not independently re-verified against raw bureau.csv",
+    "Count-family redundancy cluster (7 pairs, r 0.82-0.95) flagged as the top Phase 4 dimensionality-reduction candidate, not reduced in Phase 3",
+    "-- Phase 4 -- see phase_4.warnings above for full detail",
+    "random_forest_baseline predicts 0 positives at threshold 0.5 -- genuine investigated behavior, not a bug",
+    "No hyperparameter search performed for any Phase 4 model, per project constraint",
+    "No probability recalibration performed in Phase 4, documented as out of scope",
+    "Final threshold (0.65) selected by a statistical max-F1 criterion with no business cost model available",
+    "-- Phase 5 -- see phase_5.warnings above for full detail",
+    "Experiment 11's hyperparameter search was budgeted (16 candidates), not exhaustive -- candidate_15's marginal result is not the best possible configuration",
+    "Candidate 15 is subject to a multiple-comparisons selection effect (best of 15 random draws)",
+    "Experiment 13's post-calibration ROC-AUC/PR-AUC increases are confounded with CalibratedClassifierCV's internal ensembling, not attributable to calibration alone",
+    "Threshold 0.65 does not transfer across models with different probability-scaling properties (weighted vs. unweighted/calibrated)",
+    "xgboost was upgraded 2.0.3 -> 2.1.4 mid-Phase-5 to fix a real CalibratedClassifierCV compatibility bug; verified not to change any Phase 4 result",
+    "-- Phase 6 -- see phase_6.warnings above for full detail",
+    "Held-out test set has zero usable labels -- a permanent structural limitation of this dataset",
+    "SHAP interpretability computed on a 5,000-row deterministic validation sample, not the full population",
+    "Subgroup and error analyses substitute the internal validation set for the label-less held-out test set",
+    "The 'Academic degree' education subgroup (n=33) is statistically unreliable",
+    "No calibration adopted in Phase 6 -- raw model output is a ranking score, not a literal probability",
+    "-- Phase 7 -- see phase_7.warnings above for full detail",
+    "Sigmoid-calibrated probabilities cannot reach the locked threshold (0.65) at all -- max value 0.4957",
+    "No monetary cost model exists for threshold selection",
+    "Subgroup findings are statistically stable but not a fairness/legal determination",
+    "No git repository exists anywhere in the accessible filesystem for this project",
+    "Two distinct fitted pipeline objects exist with identical hyperparameters (xgboost_baseline, val-fit; final_model_refit_all_train, all-data-fit) -- Phase 8A's inference layer intentionally loads only the Phase-6-designated production reference (the latter)",
+    "Phase 8A's applicant input schema covers the 122 already-engineered model features only -- a real-time raw-data-to-features pipeline is explicitly out of scope",
+    "Phase 8B's API has no authentication, rate limiting, or transport encryption configured -- explicitly out of scope for this checkpoint",
+    "Background server processes do not persist across separate sandboxed shell tool invocations in this environment",
+    "Dockerfile was not build-tested with an actual Docker daemon (none available in this environment)",
+    "No authentication/rate limiting/production security hardening beyond CORS was added -- portfolio scope only",
+    "No GitHub CLI/credentials available in this environment -- repository creation and push require manual user action"
+  ],
+  "assumptions": [
+    "bureau_balance.MONTHS_BALANCE = 0 rows: resolved in Phase 2 via a required SAFE/ABLATION feature split rather than a unilateral choice; which variant to use in the final model remains a Phase 4 decision",
+    "The cause of the non-zero FK orphan rates is inferred from the data pattern and general knowledge of this Kaggle release's construction, not confirmed against an official changelog",
+    "DAYS_EMPLOYED = 365243 is assumed to mean 'not currently employed' (Phase 2, DATA_CLEANING_DECISIONS.md)",
+    "The '30 days' severity threshold in two Phase 2 features is a judgment call, not an official definition",
+    "bureau_total_debt's negative minimum is assumed to reflect legitimate negative raw AMT_CREDIT_SUM_DEBT values (Phase 3), not independently re-confirmed against bureau.csv",
+    "amt_income_total's extreme maximum is assumed to be a data-quality anomaly based on its own statistical discontinuity (Phase 3), not confirmed against any external source",
+    "The Phase 4 count-family drop rule is one reasonable, defensible reduction choice, not asserted as uniquely correct",
+    "The Phase 4 maximum-F1 threshold-selection criterion treats false positives and false negatives as equally costly -- stated explicitly, not defended",
+    "The Phase 5 0.003 PR-AUC delta figure was treated strictly as a decision aid, not a significance test -- the actual promotion decision rested on a paired bootstrap test, which found only marginal evidence",
+    "Phase 8A applicant input is a record of the 122 already-engineered model features, not raw multi-table application/bureau/POS/credit-card/installment data -- stated explicitly in PHASE_8_PLAN.md rather than silently assumed"
+  ],
+  "decisions": [
+    "Use DuckDB as the working database in this sandboxed environment; Postgres via docker-compose.yml remains the canonical target for the user to run",
+    "Store the DuckDB working file outside the project folder (FINRISK_DUCKDB_PATH env var) due to a delete restriction on the mounted project folder",
+    "Generate the 122-column application table DDL from the real CSV header rather than hand-drafting it",
+    "Merge application_train and application_test into a single application table with an is_train flag and nullable TARGET (verified zero SK_ID_CURR overlap between the two files)",
+    "Declare foreign keys as NOT VALID in constraints.sql given measured non-zero orphan rates",
+    "Profile large tables one file per process invocation to fit this environment's per-command time limit",
+    "-- Phase 2 -- see phase_2.decisions above for full detail",
+    "-- Phase 3 -- see phase_3.decisions above for full detail",
+    "Fixed the Phase 2 SQL column-casing bug (genuine bug, not a style preference), with full regression verification against Phase 2's own validation suite",
+    "Used a mechanical, auditable KEEP/KEEP WITH TRANSFORMATION/KEEP BUT HANDLE MISSINGNESS/DROP rule for all 125 columns rather than case-by-case judgment calls",
+    "No feature dropped, capped, or transformed in applicant_features itself during Phase 3 -- all such actions deferred to Phase 4 as documented recommendations",
+    "-- Phase 4 -- see phase_4.decisions above for full detail",
+    "Selected XGBoost (full 122 features, computed scale_pos_weight) as the final model and 0.65 (max-F1) as the final threshold, using validation data only",
+    "applicant_features was never modified in Phase 4 -- all preprocessing (imputation, scaling, encoding, capping) fit inside sklearn Pipelines on the internal training split only",
+    "-- Phase 5 -- see phase_5.decisions above for full detail",
+    "Kept the Phase 4 XGBoost model and threshold 0.65 as the reference model -- no Phase 5 experiment produced a statistically robust improvement",
+    "Fixed the xgboost/scikit-learn CalibratedClassifierCV incompatibility via a verified-safe dependency upgrade (2.0.3 -> 2.1.4) rather than a workaround wrapper class, after confirming the wrapper approach did not fix the issue",
+    "Did not perform a final refit or generate new held-out test predictions in Phase 5 -- findings presented as evidence for review, not automatically promoted",
+    "-- Phase 6 -- see phase_6.decisions above for full detail",
+    "Reported held-out test label unavailability explicitly rather than inventing test metrics",
+    "Performed all label-dependent Phase 6 analyses on the internal validation set with the substitution stated explicitly",
+    "Did not fit or adopt any calibrator, and did not change the final model, hyperparameters, feature set, or threshold in Phase 6",
+    "-- Phase 7 -- see phase_7.decisions above for full detail",
+    "Did not adopt calibration in Phase 7; did not change the locked model or threshold",
+    "Reused Phase 4/5/6 artifacts wherever possible instead of recomputing",
+    "Made no fairness/legal/regulatory claim from the Phase 7 subgroup review",
+    "Phase 8A: loaded the all-data-refit pipeline (final_model_refit_all_train) as the locked inference model, per the Phase 6 manifest's explicit designation",
+    "Phase 8A: reused the Phase 7 threshold_anchored_3band risk-band scheme and Phase 6 SHAP methodology exactly, invented nothing new",
+    "Phase 8B: adopted FastAPI + uvicorn per the pre-existing commented placeholder in requirements.txt",
+    "Phase 8B: API's own explain-parameter default is false, distinct from Phase 8A's function-level default of True, documented explicitly",
+    "Final productization: chose Streamlit + Render/Streamlit-Cloud deployment architecture over an all-Vercel or React/Next.js stack, for effort and Python-runtime-fit reasons",
+    "Final productization: demo applicant profiles are real anonymized historical feature vectors with synthetic identifiers, not fabricated data",
+    "GitHub publication: reduced final scope to model + inference engine + FastAPI API only, removing the previously-built Streamlit frontend and cloud deployment infrastructure"
+  ],
+  "validation_results": [
+    {
+      "check": "required raw files present",
+      "result": "pass",
+      "detail": "8/8 required, 2/2 optional"
+    },
+    {
+      "check": "drafted schema matches real headers (6 hand-drafted tables)",
+      "result": "pass",
+      "detail": "0 corrections needed"
+    },
+    {
+      "check": "duplicate rows",
+      "result": "pass",
+      "detail": "0 duplicate rows in all 8 tables"
+    },
+    {
+      "check": "primary key uniqueness",
+      "result": "pass",
+      "detail": "unique for 7/8 tables; installments_payments has no natural key by design (confirmed against official docs)"
+    },
+    {
+      "check": "foreign key orphan rates",
+      "result": "pass with findings",
+      "detail": "4/6 relationships clean (0-9.2% orphan); 2/6 material (11.4%, 28.2%) -- documented, constraints declared NOT VALID"
+    },
+    {
+      "check": "target variable semantics and distribution",
+      "result": "pass",
+      "detail": "0/1 binary, 0 nulls in train, 8.07% positive rate"
+    },
+    {
+      "check": "temporal field ranges (leakage evidence)",
+      "result": "pass with findings",
+      "detail": "all fields <=0 except bureau.days_credit_enddate (35.1% positive, explained as contractual term, not leakage)"
+    },
+    {
+      "check": "-- Phase 2 checks --",
+      "result": "see phase_2.validation_results above",
+      "detail": "all passed"
+    },
+    {
+      "check": "-- Phase 3 checks --",
+      "result": "see phase_3.validation_results above",
+      "detail": "all passed"
+    },
+    {
+      "check": "-- Phase 4 checks --",
+      "result": "see phase_4.validation_results above",
+      "detail": "all passed"
+    },
+    {
+      "check": "-- Phase 5 checks --",
+      "result": "see phase_5.validation_results above",
+      "detail": "all passed"
+    },
+    {
+      "check": "-- Phase 6 checks --",
+      "result": "see phase_6.validation_results above",
+      "detail": "all passed (with the held-out test label unavailability documented as a finding, not a failure)"
+    },
+    {
+      "check": "-- Phase 7 checks --",
+      "result": "see phase_7.validation_results above",
+      "detail": "all passed"
+    },
+    {
+      "check": "-- Phase 8A checks --",
+      "result": "see phase_8a.validation_results above",
+      "detail": "all passed, 112/112 tests"
+    },
+    {
+      "check": "-- Phase 8B checks --",
+      "result": "see phase_8b.validation_results above",
+      "detail": "all passed, 165/165 tests"
+    },
+    {
+      "check": "-- Final productization checks --",
+      "result": "see final_productization.validation_results above",
+      "detail": "187/187 tests passing"
+    },
+    {
+      "check": "-- GitHub publication checks --",
+      "result": "see github_publication.validation_results above",
+      "detail": "178/178 tests passing"
+    }
+  ],
+  "files_created": [
+    "README.md",
+    "LICENSE",
+    ".gitignore",
+    ".env.example",
+    "requirements.txt",
+    "pyproject.toml",
+    "docker-compose.yml",
+    "config/config.yaml",
+    "data/README.md",
+    "database/schema.sql",
+    "database/indexes.sql",
+    "database/constraints.sql",
+    "database/schema_application_generated.sql",
+    "database/README.md",
+    "database/feature_queries.sql",
+    "src/ingestion/config.py",
+    "src/ingestion/logging_utils.py",
+    "src/ingestion/validate_files.py",
+    "src/ingestion/db_utils.py",
+    "src/ingestion/inspect_schema.py",
+    "src/ingestion/map_relationships.py",
+    "src/ingestion/generate_application_schema.py",
+    "src/ingestion/load_data.py",
+    "src/validation/check_target_and_known_anomalies.py",
+    "src/validation/check_temporal_fields.py",
+    "src/features/build_features.py",
+    "src/features/validate_features.py",
+    "reports/phase_1/PHASE_1_REPORT.md",
+    "reports/phase_1/PHASE_1_DATA_DICTIONARY.md",
+    "reports/phase_1/PHASE_1_SCHEMA.md",
+    "reports/phase_1/PHASE_1_VALIDATION.md",
+    "reports/phase_2/FEATURE_PROPOSAL.md",
+    "reports/phase_2/FEATURE_CATALOG.md",
+    "reports/phase_2/DATA_CLEANING_DECISIONS.md",
+    "reports/phase_2/LEAKAGE_DECISIONS.md",
+    "reports/phase_2/PHASE_2_REPORT.md",
+    "logs/PHASE_1_ERRORS.md",
+    "logs/PHASE_1_COMMANDS.txt",
+    "logs/PHASE_1_EXECUTION_LOG.md",
+    "logs/PHASE_2_ERRORS.md",
+    "logs/PHASE_2_COMMANDS.txt",
+    "logs/PHASE_2_EXECUTION_LOG.md",
+    "logs/PROJECT_STATE.json",
+    "src/eda/__init__.py",
+    "src/eda/compute_eda.py",
+    "src/eda/make_figures.py",
+    "data/interim/phase3_eda_summary.json",
+    "data/interim/feature_statistics.csv",
+    "data/interim/missingness_summary.csv",
+    "data/interim/correlation_matrix.csv",
+    "data/interim/feature_selection_decisions.csv",
+    "reports/phase_3/figures/01_target_distribution.png",
+    "reports/phase_3/figures/02_missingness_ranking.png",
+    "reports/phase_3/figures/03_missingness_heatmap_sample.png",
+    "reports/phase_3/figures/04_financial_variable_distributions.png",
+    "reports/phase_3/figures/05_target_vs_feature_boxplots.png",
+    "reports/phase_3/figures/06_categorical_default_rate.png",
+    "reports/phase_3/figures/07_correlation_heatmap.png",
+    "reports/phase_3/figures/08_outlier_distributions.png",
+    "reports/phase_3/figures/09_safe_vs_ablation.png",
+    "reports/phase_3/PHASE_3_REPORT.md",
+    "reports/phase_3/TARGET_ANALYSIS.md",
+    "reports/phase_3/FEATURE_DISTRIBUTIONS.md",
+    "reports/phase_3/MISSINGNESS_ANALYSIS.md",
+    "reports/phase_3/CORRELATION_ANALYSIS.md",
+    "reports/phase_3/OUTLIER_ANALYSIS.md",
+    "reports/phase_3/PREPROCESSING_PLAN.md",
+    "reports/phase_3/FEATURE_SELECTION_DECISIONS.md",
+    "logs/PHASE_3_ERRORS.md",
+    "logs/PHASE_3_COMMANDS.txt",
+    "logs/PHASE_3_EXECUTION_LOG.md",
+    "src/models/data_utils.py",
+    "src/models/preprocessing.py",
+    "src/models/evaluate.py",
+    "src/models/results_io.py",
+    "src/models/train_models.py",
+    "src/models/run_baselines.py",
+    "src/models/threshold_analysis.py",
+    "src/models/curves_and_confusion.py",
+    "src/models/feature_importance.py",
+    "src/models/ablation_redundancy.py",
+    "src/models/ablation_outlier.py",
+    "src/models/ablation_class_imbalance.py",
+    "src/models/calibration_analysis.py",
+    "src/models/error_analysis.py",
+    "src/models/final_model.py",
+    "data/interim/phase4_splits.json",
+    "results/phase_4/model_comparison.csv",
+    "results/phase_4/experiment_registry.csv",
+    "results/phase_4/threshold_metrics.csv",
+    "results/phase_4/feature_importance.csv",
+    "results/phase_4/calibration_results.json",
+    "results/phase_4/error_analysis_numeric_profile.csv",
+    "results/phase_4/error_analysis_categorical_profile.csv",
+    "results/phase_4/error_analysis_missingness_profile.csv",
+    "results/phase_4/error_analysis_history_flags.csv",
+    "results/phase_4/error_analysis_summary.json",
+    "results/phase_4/final_model_selection.json",
+    "results/phase_4/final_test_predictions.csv",
+    "figures/phase_4/pr_curves.png",
+    "figures/phase_4/roc_curves.png",
+    "figures/phase_4/confusion_matrices_threshold_0.5.png",
+    "figures/phase_4/threshold_sensitivity.png",
+    "figures/phase_4/calibration_curves.png",
+    "reports/phase_4/PHASE_4_REPORT.md",
+    "reports/phase_4/MODEL_COMPARISON.md",
+    "reports/phase_4/THRESHOLD_ANALYSIS.md",
+    "reports/phase_4/FEATURE_IMPORTANCE.md",
+    "reports/phase_4/ABLATION_ANALYSIS.md",
+    "reports/phase_4/ERROR_ANALYSIS.md",
+    "reports/phase_4/PHASE_4_VALIDATION.md",
+    "tests/test_phase4_models.py",
+    "logs/PHASE_4_ERRORS.md",
+    "logs/PHASE_4_COMMANDS.txt",
+    "logs/PHASE_4_EXECUTION_LOG.md",
+    "logs/PHASE_4_CHECKPOINT.json",
+    "src/models/phase5_utils.py",
+    "src/models/hyperparameter_search.py",
+    "src/models/weighted_vs_unweighted.py",
+    "src/models/calibration_phase5.py",
+    "src/models/operating_point_analysis.py",
+    "results/phase_5/hyperparameter_search_results.csv",
+    "results/phase_5/best_hyperparameters.json",
+    "results/phase_5/candidate15_vs_baseline_bootstrap_test.json",
+    "results/phase_5/weighted_vs_unweighted_comparison.csv",
+    "results/phase_5/weighted_vs_unweighted_summary.json",
+    "results/phase_5/calibration_results.csv",
+    "results/phase_5/operating_point_analysis.csv",
+    "figures/phase_5/hyperparameter_search_pr_auc.png",
+    "figures/phase_5/weighted_vs_unweighted_threshold_sweep.png",
+    "figures/phase_5/calibration_curves_phase5.png",
+    "figures/phase_5/operating_point_analysis.png",
+    "reports/phase_5/PHASE_5_PLAN.md",
+    "reports/phase_5/HYPERPARAMETER_SEARCH.md",
+    "reports/phase_5/WEIGHTED_VS_UNWEIGHTED.md",
+    "reports/phase_5/CALIBRATION_ANALYSIS.md",
+    "reports/phase_5/OPERATING_POINT_ANALYSIS.md",
+    "reports/phase_5/PHASE_5_REPORT.md",
+    "reports/phase_5/PHASE_5_VALIDATION.md",
+    "tests/test_phase5_models.py",
+    "logs/PHASE_5_ERRORS.md",
+    "logs/PHASE_5_COMMANDS.txt",
+    "logs/PHASE_5_EXECUTION_LOG.md",
+    "logs/PHASE_5_CHECKPOINT.json",
+    "results/phase_6/MODEL_LOCK.json",
+    "results/phase_6/test_label_availability.json",
+    "results/phase_6/phase6_test_predictions.csv",
+    "results/phase_6/reproducibility_check.json",
+    "results/phase_6/shap_global_importance.csv",
+    "results/phase_6/local_explanation_selected_ids.json",
+    "results/phase_6/local_explanations.json",
+    "results/phase_6/subgroup_analysis_validation.csv",
+    "results/phase_6/test_evaluation_note_error_analysis_validation_profile.csv",
+    "results/phase_6/final_model_manifest.json",
+    "results/phase_6/final_model_feature_list.json",
+    "figures/phase_6/shap_global_importance_top20.png",
+    "reports/phase_6/TEST_EVALUATION.md",
+    "reports/phase_6/PROBABILITY_INTERPRETATION.md",
+    "reports/phase_6/GLOBAL_FEATURE_INTERPRETATION.md",
+    "reports/phase_6/LOCAL_EXPLANATIONS.md",
+    "reports/phase_6/ERROR_ANALYSIS_AND_SUBGROUPS.md",
+    "reports/phase_6/PHASE_6_REPORT.md",
+    "tests/test_phase6_models.py",
+    "logs/PHASE_6_ERRORS.md",
+    "logs/PHASE_6_COMMANDS.txt",
+    "logs/PHASE_6_EXECUTION_LOG.md",
+    "logs/PHASE_6_CHECKPOINT.json",
+    "reports/phase_7/PHASE_7_PLAN.md",
+    "reports/phase_7/CALIBRATION_DECISION.md",
+    "reports/phase_7/RISK_BANDS.md",
+    "reports/phase_7/THRESHOLD_ANALYSIS.md",
+    "reports/phase_7/SUBGROUP_REVIEW.md",
+    "reports/phase_7/MODEL_INTERPRETATION_FRAMEWORK.md",
+    "reports/phase_7/DECISION_READINESS.md",
+    "reports/phase_7/PHASE_7_REPORT.md",
+    "results/phase_7/calibration_decision.json",
+    "results/phase_7/calibration_comparison_metrics.csv",
+    "results/phase_7/risk_bands.csv",
+    "results/phase_7/threshold_operating_points.csv",
+    "results/phase_7/subgroup_analysis.csv",
+    "results/phase_7/subgroup_risk_band_distribution.csv",
+    "results/phase_7/decision_readiness.json",
+    "figures/phase_7/calibration_comparison.png",
+    "figures/phase_7/risk_band_event_rates.png",
+    "figures/phase_7/threshold_tradeoffs.png",
+    "figures/phase_7/subgroup_operating_characteristics.png",
+    "tests/test_phase7_models.py",
+    "logs/PHASE_7_ERRORS.md",
+    "logs/PHASE_7_EXECUTION_LOG.md",
+    "logs/PHASE_7_CHECKPOINT.json",
+    "src/inference/__init__.py",
+    "src/inference/model_lock.py",
+    "src/inference/schema.py",
+    "src/inference/risk_bands.py",
+    "src/inference/explain.py",
+    "src/inference/predict.py",
+    "reports/phase_8/PHASE_8_PLAN.md",
+    "reports/phase_8/PHASE_8_REPORT.md",
+    "results/phase_8/inference_output_schema.json",
+    "results/phase_8/model_lock_verification.json",
+    "results/phase_8/sanity_check_reproduction.json",
+    "tests/test_phase8_inference.py",
+    "logs/PHASE_8_ERRORS.md",
+    "logs/PHASE_8_EXECUTION_LOG.md",
+    "logs/PHASE_8_CHECKPOINT.json",
+    "src/api/__init__.py",
+    "src/api/app.py",
+    "reports/phase_8B/PHASE_8B_PLAN.md",
+    "reports/phase_8B/PHASE_8B_REPORT.md",
+    "reports/phase_8B/PHASE_8B_VALIDATION.md",
+    "results/phase_8B/api_smoke_test_results.json",
+    "tests/test_phase8b_api.py",
+    "logs/PHASE_8B_CHECKPOINT.json",
+    "logs/PHASE_8B_EXECUTION_LOG.md",
+    "logs/PHASE_8B_ERRORS.md",
+    "logs/PHASE_8B_COMMANDS.txt",
+    "frontend/streamlit_app.py",
+    "frontend/finrisk_client.py",
+    "frontend/requirements.txt",
+    "frontend/.streamlit/config.toml",
+    "frontend/demo_profiles/low.json",
+    "frontend/demo_profiles/medium.json",
+    "frontend/demo_profiles/high.json",
+    "reports/final/FINAL_PRODUCT_PLAN.md",
+    "reports/final/FINRISK_FINAL_REPORT.md",
+    "reports/final/RESUME_READY.md",
+    "tests/test_frontend_integration.py",
+    "Dockerfile",
+    ".dockerignore",
+    "render.yaml",
+    "Procfile",
+    "requirements-api.txt",
+    "examples/sample_applicants/low_risk.json",
+    "examples/sample_applicants/medium_risk.json",
+    "examples/sample_applicants/high_risk.json",
+    "examples/sample_applicants/README.md",
+    "tests/test_api_examples.py",
+    "reports/final/SCOPE_UPDATE.md"
+  ],
+  "files_modified": [
+    "database/schema.sql (status PROVISIONAL -> CONFIRMED after Phase 1 verification)",
+    "database/README.md (status PROVISIONAL -> CONFIRMED after Phase 1 verification)",
+    "logs/PROJECT_STATE.json (updated for Phase 2 completion, then Phase 3 completion, then Phase 4 completion, then Phase 5 completion, then Phase 6 completion, then Phase 7 completion)",
+    "database/feature_queries.sql (Phase 3: fixed a genuine cross-engine column-casing bug -- 29 pass-through columns given explicit lowercase aliases; no aggregation/join/filter logic changed; see logs/PHASE_3_ERRORS.md #1)",
+    "src/models/preprocessing.py (Phase 4: fixed a pandas nullable-Int64/numpy dtype incompatibility in the XGBoost preprocessing branch -- dtype coercion only, verified to preserve the NaN pattern; see logs/PHASE_4_ERRORS.md #2)",
+    "xgboost dependency (Phase 5: upgraded 2.0.3 -> 2.1.4 in the sandbox environment to fix a CalibratedClassifierCV/scikit-learn tag-resolution incompatibility; not a repository file, but a real environment change -- verified safe via exact-match regression check against Phase 4's cached predictions and a full 28-test suite pass; see logs/PHASE_5_ERRORS.md #1)",
+    "shap dependency (Phase 6: installed 0.49.1, not previously present, for global/local model interpretability; no conflicts)",
+    "logs/PROJECT_STATE.json (updated for Phase 8A completion)",
+    "logs/PROJECT_STATE.json (updated for Phase 8B completion)",
+    "src/api/app.py (added CORS middleware, env-based origin config -- no prediction contract change)",
+    "requirements.txt (uncommented/pinned fastapi+uvicorn, added duckdb -- both pre-existing gaps)",
+    ".gitignore (fixed a repo-wide *.csv rule that would have excluded verified results CSVs; added narrow exceptions for the 2 small locked-model-support files)",
+    ".env.example (added FINRISK_ALLOWED_ORIGINS / FINRISK_API_BASE_URL)",
+    "README.md (full rewrite -- previously reflected Phase 1 only)",
+    "README.md (removed deployment/frontend claims, corrected architecture diagram and test count)",
+    "reports/final/FINRISK_FINAL_REPORT.md (removed deployment claims, corrected test count)",
+    "reports/final/RESUME_READY.md (removed deployment claims, corrected test count)",
+    "reports/final/FINAL_PRODUCT_PLAN.md (added superseded-notice header)",
+    ".env.example (removed frontend-specific variable)",
+    "src/api/app.py (adjusted CORS comment, no functional change)",
+    ".gitignore (removed now-irrelevant frontend/.streamlit exclusion)"
+  ],
+  "next_steps": [
+    "Manual: create the GitHub repository and push (exact commands provided separately)",
+    "No further engineering phases planned -- FinRisk's scope is complete as a model + inference engine + API portfolio project"
+  ]
+}

@@ -1,0 +1,248 @@
+{
+  "project": "FinRisk",
+  "phase": 4,
+  "status": "completed",
+  "timestamp": "2026-08-16T15:00:00Z",
+  "data": {
+    "total_rows": 356255,
+    "train_rows": 307511,
+    "validation_rows": 61503,
+    "internal_train_rows": 246008,
+    "test_rows": 48744,
+    "eligible_features": 122,
+    "excluded_features": 3,
+    "excluded_feature_names": ["sk_id_curr", "target", "is_train"],
+    "internal_train_positive_rate_pct": 8.0729,
+    "internal_val_positive_rate_pct": 8.0728,
+    "random_seed": 42
+  },
+  "models": {
+    "logistic_regression": {
+      "experiment_id": "logistic_regression_baseline",
+      "imbalance_strategy": "balanced",
+      "preprocessing_variant": "standard",
+      "train_time_s": 41.38,
+      "threshold": 0.5,
+      "roc_auc": 0.639469,
+      "pr_auc": 0.125233,
+      "precision": 0.110945,
+      "recall": 0.760524,
+      "f1": 0.193641,
+      "accuracy": 0.488675,
+      "tp": 3776, "tn": 26279, "fp": 30259, "fn": 1189,
+      "status": "completed"
+    },
+    "decision_tree": {
+      "experiment_id": "decision_tree_baseline",
+      "imbalance_strategy": "balanced",
+      "preprocessing_variant": "standard",
+      "train_time_s": 20.91,
+      "threshold": 0.5,
+      "roc_auc": 0.719683,
+      "pr_auc": 0.198530,
+      "precision": 0.156853,
+      "recall": 0.620745,
+      "f1": 0.250427,
+      "accuracy": 0.700015,
+      "tp": 3082, "tn": 39971, "fp": 16567, "fn": 1883,
+      "status": "completed"
+    },
+    "random_forest": {
+      "experiment_id": "random_forest_baseline",
+      "imbalance_strategy": "balanced_subsample",
+      "preprocessing_variant": "standard",
+      "train_time_s": 56.68,
+      "threshold": 0.5,
+      "roc_auc": 0.760418,
+      "pr_auc": 0.251858,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "accuracy": 0.919272,
+      "tp": 0, "tn": 56538, "fp": 0, "fn": 4965,
+      "status": "completed",
+      "note": "0 positive predictions at threshold 0.5 -- investigated and confirmed genuine (probability compression from balanced_subsample), not a bug. See logs/PHASE_4_ERRORS.md and reports/phase_4/THRESHOLD_ANALYSIS.md."
+    },
+    "xgboost": {
+      "experiment_id": "xgboost_baseline",
+      "imbalance_strategy": "scale_pos_weight",
+      "scale_pos_weight_computed": 11.3872,
+      "preprocessing_variant": "standard",
+      "train_time_s": 8.88,
+      "threshold": 0.5,
+      "roc_auc": 0.780800,
+      "pr_auc": 0.277417,
+      "precision": 0.190630,
+      "recall": 0.666264,
+      "f1": 0.296442,
+      "accuracy": 0.744695,
+      "tp": 3308, "tn": 42493, "fp": 14045, "fn": 1657,
+      "status": "completed",
+      "install_note": "xgboost==2.0.3 was not installed in this sandbox prior to Phase 4; installed via pip. A dtype-coercion bug in the preprocessing ColumnTransformer (pandas nullable Int64 vs numpy) was found and fixed before this run succeeded -- see logs/PHASE_4_ERRORS.md #2."
+    }
+  },
+  "best_model": {
+    "model": "xgboost",
+    "feature_set": "full_122",
+    "feature_count": 122,
+    "preprocessing_variant": "standard",
+    "imbalance_strategy": "scale_pos_weight",
+    "selection_criteria": ["PR-AUC (primary)", "ROC-AUC", "precision/recall/F1 tradeoff at a usable threshold", "computational cost", "stability under redundancy ablation", "feature importance interpretability", "error pattern defensibility"],
+    "selection_note": "Selected using validation data only, before the held-out test set was ever loaded. Full rationale: reports/phase_4/PHASE_4_REPORT.md section 16."
+  },
+  "metrics": {
+    "ranking_metric_used": "PR-AUC (primary), ROC-AUC (secondary)",
+    "accuracy_used_for_ranking": false,
+    "best_model_pr_auc": 0.277417,
+    "best_model_roc_auc": 0.780800
+  },
+  "threshold_selection": {
+    "selected_threshold": 0.65,
+    "criterion": "maximum F1 on validation threshold sweep",
+    "metrics_at_selected_threshold": {
+      "precision": 0.2572,
+      "recall": 0.4626,
+      "f1": 0.3306,
+      "tp": 2297, "tn": 49904, "fp": 6634, "fn": 2668
+    },
+    "monetary_costs_assumed": false,
+    "alternative_thresholds_documented": [0.50, 0.30],
+    "note": "Full sweep (19 thresholds x 4 models, 76 rows): results/phase_4/threshold_metrics.csv"
+  },
+  "ablation_results": {
+    "experiment_7_feature_redundancy": {
+      "dropped_features": ["bureau_closed_count", "bureau_consumer_credit_count", "prev_cash_loan_count", "prev_consumer_loan_count", "pos_record_count"],
+      "reduced_feature_count": 117,
+      "result_summary": "All 4 models retrained; ROC-AUC/PR-AUC deltas all within 0.002 of the full-122 baseline in either direction -- no measurable harm or benefit from removal.",
+      "final_model_decision": "Kept full 122-feature set (no performance justification found to drop features)."
+    },
+    "experiment_8_outlier_treatment": {
+      "model": "logistic_regression",
+      "focus_feature": "amt_income_total",
+      "variant_a_raw": {"roc_auc": 0.639777, "pr_auc": 0.126233},
+      "variant_b_capped": {"roc_auc": 0.639872, "pr_auc": 0.125377},
+      "result_summary": "Negligible difference (<0.001 on both metrics) between raw and train-fitted-winsorized+log1p treatment."
+    }
+  },
+  "class_imbalance_results": {
+    "logistic_regression": {
+      "class_weight_none": {"roc_auc": 0.513783, "pr_auc": 0.083961, "recall": 0.002216},
+      "class_weight_balanced": {"roc_auc": 0.639469, "pr_auc": 0.125233, "recall": 0.760524},
+      "result_summary": "class_weight='balanced' improved every metric, including threshold-independent ROC-AUC/PR-AUC."
+    },
+    "xgboost": {
+      "scale_pos_weight_1": {"roc_auc": 0.784500, "pr_auc": 0.282713, "recall": 0.049144},
+      "scale_pos_weight_computed_11.3871": {"roc_auc": 0.780800, "pr_auc": 0.277417, "recall": 0.666264},
+      "result_summary": "scale_pos_weight barely changed ranking metrics (ROC-AUC -0.0037, PR-AUC -0.0053) but changed recall at threshold 0.5 from 0.049 to 0.666 -- illustrates weighting and thresholding solve different problems."
+    }
+  },
+  "feature_importance": {
+    "output_file": "results/phase_4/feature_importance.csv",
+    "row_count": 636,
+    "top_feature_by_model": {
+      "logistic_regression": "inst_total_shortfall",
+      "decision_tree": "ext_source_mean",
+      "random_forest_impurity": "ext_source_mean",
+      "random_forest_permutation": "ext_source_mean",
+      "xgboost_gain": "ext_source_mean"
+    },
+    "phase3_comparison_note": "ext_source_mean was Phase 3's strongest univariate finding (point-biserial r=-0.2221); confirmed #1 by 4 of 5 Phase 4 multivariate importance measures, #3 for logistic_regression (a genuine, not forced, divergence)."
+  },
+  "error_analysis": {
+    "model_analyzed": "xgboost_baseline",
+    "threshold_used": 0.65,
+    "outcome_counts": {"tp": 2297, "tn": 49904, "fp": 6634, "fn": 2668},
+    "summary": "Errors (FP, FN) concentrate among applicants near the model's own decision boundary on its most-weighted features (ext_source_mean, credit-card utilization, refusal rate), not among high-missingness or rare-category applicants. Modest exception: no-bureau-history applicants somewhat more likely to be predicted positive (correctly and incorrectly)."
+  },
+  "calibration": {
+    "performed": true,
+    "recalibration_performed": false,
+    "brier_scores": {
+      "random_forest_baseline": 0.0680,
+      "xgboost_baseline": 0.1726,
+      "logistic_regression_baseline": 0.2544
+    },
+    "note": "Random Forest's low Brier score is caveated as likely reflecting probability compression (consistent with its threshold-0.5 degeneracy) rather than genuine calibration superiority, given its lower PR-AUC than XGBoost. Recalibration (Platt/isotonic) explicitly not performed -- out of scope for Phase 4."
+  },
+  "test_predictions": {
+    "file": "results/phase_4/final_test_predictions.csv",
+    "row_count": 48744,
+    "columns": ["sk_id_curr", "predicted_probability", "predicted_class"],
+    "threshold_used": 0.65,
+    "refit_train_rows": 307511,
+    "refit_time_s": 8.89,
+    "scale_pos_weight_used": 11.3872,
+    "predicted_positive_rate": 0.131647,
+    "test_metrics_computed": false,
+    "test_metrics_note": "Held-out test rows verified to have null target for all 48,744 rows before prediction generation; no accuracy/precision/recall/F1/ROC-AUC/PR-AUC was computed against this set."
+  },
+  "tests": {
+    "file": "tests/test_phase4_models.py",
+    "passed": 15,
+    "failed": 0,
+    "skipped": 0,
+    "total": 15
+  },
+  "files_created": [
+    "src/models/data_utils.py", "src/models/preprocessing.py", "src/models/evaluate.py",
+    "src/models/results_io.py", "src/models/train_models.py", "src/models/run_baselines.py",
+    "src/models/threshold_analysis.py", "src/models/curves_and_confusion.py",
+    "src/models/feature_importance.py", "src/models/ablation_redundancy.py",
+    "src/models/ablation_outlier.py", "src/models/ablation_class_imbalance.py",
+    "src/models/calibration_analysis.py", "src/models/error_analysis.py", "src/models/final_model.py",
+    "data/interim/phase4_splits.json",
+    "results/phase_4/model_comparison.csv", "results/phase_4/experiment_registry.csv",
+    "results/phase_4/threshold_metrics.csv", "results/phase_4/feature_importance.csv",
+    "results/phase_4/calibration_results.json",
+    "results/phase_4/error_analysis_numeric_profile.csv", "results/phase_4/error_analysis_categorical_profile.csv",
+    "results/phase_4/error_analysis_missingness_profile.csv", "results/phase_4/error_analysis_history_flags.csv",
+    "results/phase_4/error_analysis_summary.json",
+    "results/phase_4/final_model_selection.json", "results/phase_4/final_test_predictions.csv",
+    "figures/phase_4/pr_curves.png", "figures/phase_4/roc_curves.png",
+    "figures/phase_4/confusion_matrices_threshold_0.5.png", "figures/phase_4/threshold_sensitivity.png",
+    "figures/phase_4/calibration_curves.png",
+    "reports/phase_4/PHASE_4_REPORT.md", "reports/phase_4/MODEL_COMPARISON.md",
+    "reports/phase_4/THRESHOLD_ANALYSIS.md", "reports/phase_4/FEATURE_IMPORTANCE.md",
+    "reports/phase_4/ABLATION_ANALYSIS.md", "reports/phase_4/ERROR_ANALYSIS.md",
+    "reports/phase_4/PHASE_4_VALIDATION.md",
+    "tests/test_phase4_models.py",
+    "logs/PHASE_4_ERRORS.md", "logs/PHASE_4_COMMANDS.txt", "logs/PHASE_4_EXECUTION_LOG.md",
+    "logs/PHASE_4_CHECKPOINT.json"
+  ],
+  "files_modified": [
+    "src/models/preprocessing.py (fixed after first XGBoost run failed on a pandas nullable-Int64/numpy dtype incompatibility -- dtype coercion only, no imputation added)",
+    "logs/PROJECT_STATE.json (updated for Phase 4 completion)"
+  ],
+  "errors": [
+    "xgboost was not installed in this sandbox -- fixed via pip install",
+    "XGBoost preprocessor crashed on pandas nullable Int64 columns from DuckDB's .df() -- fixed via an explicit float64 dtype coercion (NaN pattern preserved, verified by test)"
+  ],
+  "warnings": [
+    "random_forest_baseline predicts 0 positives at threshold 0.5 -- genuine model behavior, not a bug, documented in reports/phase_4/THRESHOLD_ANALYSIS.md",
+    "No hyperparameter search was performed for any model, per the 'no massive grid search' constraint -- results reflect a single reasonable configuration per model, not an optimized one",
+    "Calibration was measured but not corrected (no Platt scaling/isotonic regression) -- explicitly out of scope for Phase 4",
+    "Threshold 0.65 was selected by a statistical (max-F1) criterion with no cost model -- a real deployment decision would need business input on false-positive vs false-negative cost, which was not available or assumed",
+    "Random Forest permutation importance and error analysis were computed on samples (10,000 and 61,503 rows respectively) for compute-time reasons"
+  ],
+  "assumptions": [
+    "The count-family drop rule used in Experiment 7 (keep totals + one behaviorally-distinct sub-count per cluster) is one reasonable, defensible reduction choice, not asserted as uniquely correct",
+    "The maximum-F1 threshold-selection criterion treats false positives and false negatives as equally costly -- stated explicitly, not defended, since no business cost data was available"
+  ],
+  "decisions": [
+    "Ranked models primarily by PR-AUC, per project rule, given the 8.07% positive rate",
+    "Selected XGBoost (full 122 features, scale_pos_weight, standard preprocessing) as the final model",
+    "Selected threshold 0.65 by maximum F1 on the validation sweep",
+    "Kept the full 122-feature set for the final model -- Experiment 7 found no performance justification to drop the count-family cluster",
+    "Documented a specific, reproducible count-family drop rule for Experiment 7 rather than an ad hoc reduction",
+    "No hyperparameter search performed, per project constraint",
+    "No probability recalibration performed, documented as out of scope"
+  ],
+  "next_steps": [
+    "External/self review of Phase 4 outputs before starting Phase 5 (per project rule)",
+    "Phase 5: revisit the 0.65 threshold once real false-positive/false-negative cost information is available",
+    "Phase 5: consider a modest, budgeted hyperparameter search for XGBoost specifically",
+    "Phase 5: consider probability recalibration if literal risk percentages are needed for a downstream use case",
+    "Phase 5: test whether an unweighted XGBoost model with a custom low threshold can match the scale_pos_weight-weighted model's recall while retaining its slightly higher raw ranking quality (open question raised in Experiment 9, not resolved)",
+    "Do not begin API/UI/chatbot/agent/deployment work until Phase 5 is explicitly authorized and Phase 4 is externally reviewed (project rule)"
+  ]
+}

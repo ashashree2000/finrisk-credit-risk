@@ -1,0 +1,242 @@
+{
+  "TP": {
+    "sk_id_curr": 102768,
+    "true_label": 1,
+    "predicted_probability": 0.7837,
+    "predicted_class_at_0.65": 1,
+    "top_risk_increasing_features": [
+      [
+        "ext_source_mean",
+        0.2341,
+        0.7629
+      ],
+      [
+        "annuity_to_credit_ratio",
+        0.0792,
+        0.349
+      ],
+      [
+        "ext_source_3",
+        0.1586,
+        0.2372
+      ],
+      [
+        "inst_total_paid",
+        51891.21,
+        0.2054
+      ],
+      [
+        "ext_source_2",
+        0.1239,
+        0.1742
+      ]
+    ],
+    "top_risk_decreasing_features": [
+      [
+        "ext_source_1",
+        0.4199,
+        -0.1844
+      ],
+      [
+        "inst_max_payment_delay",
+        -16.0,
+        -0.1037
+      ],
+      [
+        "inst_late_payment_ratio",
+        0.0,
+        -0.0943
+      ],
+      [
+        "bureau_avg_credit_duration_days",
+        367.0,
+        -0.0789
+      ],
+      [
+        "bureau_debt_to_credit_ratio",
+        0.3539,
+        -0.0788
+      ]
+    ]
+  },
+  "FP": {
+    "sk_id_curr": 100259,
+    "true_label": 0,
+    "predicted_probability": 0.6883,
+    "predicted_class_at_0.65": 1,
+    "top_risk_increasing_features": [
+      [
+        "ext_source_mean",
+        0.3791,
+        0.255
+      ],
+      [
+        "pos_avg_instalments_remaining",
+        18.2571,
+        0.1657
+      ],
+      [
+        "code_gender",
+        1.0,
+        0.1509
+      ],
+      [
+        "prev_avg_credit_to_application_ratio",
+        1.1695,
+        0.1423
+      ],
+      [
+        "cc_avg_drawings_atm",
+        10607.1429,
+        0.129
+      ]
+    ],
+    "top_risk_decreasing_features": [
+      [
+        "age_years",
+        56.5969,
+        -0.2061
+      ],
+      [
+        "credit_to_goods_ratio",
+        1.0,
+        -0.1262
+      ],
+      [
+        "days_employed_clean",
+        null,
+        -0.1161
+      ],
+      [
+        "inst_total_paid",
+        755578.17,
+        -0.0713
+      ],
+      [
+        "inst_most_recent_delay",
+        -3.0,
+        -0.0694
+      ]
+    ]
+  },
+  "FN": {
+    "sk_id_curr": 101073,
+    "true_label": 1,
+    "predicted_probability": 0.5179,
+    "predicted_class_at_0.65": 0,
+    "top_risk_increasing_features": [
+      [
+        "inst_total_paid",
+        22735.215,
+        0.4483
+      ],
+      [
+        "amt_annuity",
+        44671.5,
+        0.1677
+      ],
+      [
+        "bureau_debt_to_credit_ratio",
+        0.698,
+        0.146
+      ],
+      [
+        "ext_source_3",
+        0.234,
+        0.1193
+      ],
+      [
+        "bureau_max_overdue_ever",
+        11155.905,
+        0.112
+      ]
+    ],
+    "top_risk_decreasing_features": [
+      [
+        "ext_source_1",
+        0.7959,
+        -0.4757
+      ],
+      [
+        "prev_avg_credit_to_application_ratio",
+        0.6047,
+        -0.2845
+      ],
+      [
+        "credit_to_goods_ratio",
+        1.0792,
+        -0.1552
+      ],
+      [
+        "inst_max_payment_delay",
+        -20.0,
+        -0.0974
+      ],
+      [
+        "prev_avg_amt_credit",
+        19264.5,
+        -0.0856
+      ]
+    ]
+  },
+  "TN": {
+    "sk_id_curr": 100086,
+    "true_label": 0,
+    "predicted_probability": 0.5499,
+    "predicted_class_at_0.65": 0,
+    "top_risk_increasing_features": [
+      [
+        "ext_source_mean",
+        0.3842,
+        0.3686
+      ],
+      [
+        "ext_source_3",
+        0.1986,
+        0.203
+      ],
+      [
+        "bureau_max_overdue_ever",
+        14453.865,
+        0.0873
+      ],
+      [
+        "inst_late_payment_ratio",
+        0.2174,
+        0.0807
+      ],
+      [
+        "age_years",
+        39.0527,
+        0.08
+      ]
+    ],
+    "top_risk_decreasing_features": [
+      [
+        "name_education_type",
+        1.0,
+        -0.2015
+      ],
+      [
+        "pos_avg_instalments_remaining",
+        2.5,
+        -0.1334
+      ],
+      [
+        "code_gender",
+        0.0,
+        -0.1008
+      ],
+      [
+        "prev_avg_credit_to_application_ratio",
+        0.9517,
+        -0.087
+      ],
+      [
+        "annuity_to_credit_ratio",
+        0.0323,
+        -0.0792
+      ]
+    ]
+  }
+}

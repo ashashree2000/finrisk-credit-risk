@@ -1,0 +1,102 @@
+{
+  "project": "FinRisk",
+  "phase": "8B",
+  "status": "completed",
+  "timestamp": "2026-08-16T18:49:10Z",
+  "scope": "Thin FastAPI wrapper over the Phase 8A inference engine (src/inference/). No model logic, no threshold, no risk-band boundaries, no independent model loading defined in the API layer. No auth/deployment/monitoring/frontend/CI-CD.",
+  "framework": {
+    "chosen": "FastAPI 0.111.0 + uvicorn 0.29.0",
+    "justification": "Already anticipated as a commented placeholder in requirements.txt prior to this phase; no architectural ambiguity encountered."
+  },
+  "locked_model_used": {
+    "pipeline_artifact": "data/interim/phase4_models/final_model_refit_all_train_pipeline.joblib",
+    "pipeline_artifact_md5": "0eee76512ec2b85251d769c54e8a3f1b",
+    "manifest_reference": "results/phase_6/final_model_manifest.json",
+    "model_version_id": "finrisk-xgboost-locked-c730fc118717",
+    "feature_count": 122,
+    "threshold": 0.65,
+    "unchanged_by_phase_8b": true
+  },
+  "module_created": {
+    "location": "src/api/",
+    "files": ["__init__.py", "app.py"]
+  },
+  "endpoints": {
+    "GET /health": "service/model status only, no inference performed",
+    "POST /predict": "delegates to src.inference.predict.predict_applicant; explain query param, API default false",
+    "POST /predict/batch": "delegates to src.inference.predict.predict_batch; explain query param, API default false"
+  },
+  "explain_default": {
+    "api_layer_default": false,
+    "phase_8a_function_default": true,
+    "decision_documented_in": "reports/phase_8B/PHASE_8B_PLAN.md section 6"
+  },
+  "error_mapping": {
+    "schema.SchemaError": 422,
+    "model_lock.ModelLockError_or_unavailable": 503,
+    "unexpected_exception": 500,
+    "no_traceback_or_internal_detail_in_response": true
+  },
+  "tests": {
+    "file": "tests/test_phase8b_api.py",
+    "passed": 53,
+    "failed": 0,
+    "skipped": 0,
+    "combined_with_phase4_through_8a_tests_passed": 165,
+    "combined_with_phase4_through_8a_tests_failed": 0
+  },
+  "smoke_test": {
+    "method": "real uvicorn server process + curl (not TestClient)",
+    "endpoints_checked": ["GET /health", "POST /predict", "POST /predict (forbidden field)", "POST /predict/batch"],
+    "result": "PASS",
+    "artifact": "results/phase_8B/api_smoke_test_results.json",
+    "environment_note": "background server processes do not persist across separate sandboxed shell tool invocations; full sequence run within a single invocation"
+  },
+  "prior_phase_integrity": {
+    "phase4_checked_files": ["results/phase_4/model_comparison.csv", "results/phase_4/final_test_predictions.csv"],
+    "phase5_checked_files": ["results/phase_5/hyperparameter_search_results.csv", "results/phase_5/weighted_vs_unweighted_summary.json", "results/phase_5/calibration_results.csv"],
+    "phase6_checked_files": ["results/phase_6/final_model_manifest.json", "results/phase_6/subgroup_analysis_validation.csv", "results/phase_6/phase6_test_predictions.csv"],
+    "phase7_checked_files": ["results/phase_7/risk_bands.csv", "results/phase_7/threshold_operating_points.csv"],
+    "phase8a_checked_files": ["src/inference/model_lock.py", "src/inference/schema.py", "src/inference/risk_bands.py", "src/inference/explain.py", "src/inference/predict.py", "results/phase_8/inference_output_schema.json"],
+    "locked_model_artifact_checked": true,
+    "checksum_method": "md5",
+    "result": "all unchanged"
+  },
+  "test_set_integrity": {
+    "target_labels_used_anywhere_in_phase8b": false,
+    "evaluation_metrics_computed_anywhere_in_phase8b": false
+  },
+  "git": {
+    "repository_exists": false,
+    "commit_made": false
+  },
+  "files_created": [
+    "src/api/__init__.py", "src/api/app.py",
+    "reports/phase_8B/PHASE_8B_PLAN.md", "reports/phase_8B/PHASE_8B_REPORT.md", "reports/phase_8B/PHASE_8B_VALIDATION.md",
+    "results/phase_8B/api_smoke_test_results.json",
+    "tests/test_phase8b_api.py",
+    "logs/PHASE_8B_CHECKPOINT.json", "logs/PHASE_8B_EXECUTION_LOG.md", "logs/PHASE_8B_ERRORS.md", "logs/PHASE_8B_COMMANDS.txt"
+  ],
+  "files_modified": [
+    "logs/PROJECT_STATE.json (updated for Phase 8B completion)"
+  ],
+  "errors": [],
+  "warnings": [
+    "This API has no authentication, rate limiting, or transport encryption configured -- explicitly out of scope per Step 9",
+    "requirements.txt's FastAPI/uvicorn lines remain commented rather than formally uncommented in this phase",
+    "Background server processes do not persist across separate sandboxed shell tool invocations in this environment"
+  ],
+  "assumptions": [],
+  "decisions": [
+    "Adopted FastAPI 0.111.0 + uvicorn 0.29.0 per the pre-existing commented placeholder in requirements.txt",
+    "API's own `explain` query-parameter default is false, distinct from Phase 8A's function-level default of True for direct callers",
+    "Locked model loaded exactly once at FastAPI startup (lifespan handler), never per-request",
+    "On model-lock failure, all three endpoints (including /health) degrade to 503 rather than silently substituting a model or returning a misleadingly healthy status",
+    "Applicant record request/response schema reused directly from src.inference -- no parallel Pydantic model duplicating the 122-feature contract"
+  ],
+  "next_steps": [
+    "Phase 9 or later: authentication, rate limiting, HTTPS/TLS, Docker/Kubernetes, CI/CD, monitoring, frontend/dashboard/chatbot -- if explicitly authorized",
+    "The still-separate raw-data-to-122-feature engineering pipeline remains out of scope",
+    "Do not begin any of the above until explicitly authorized"
+  ]
+}

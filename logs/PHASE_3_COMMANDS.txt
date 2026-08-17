@@ -1,0 +1,71 @@
+# Phase 3 — commands actually executed, in order (2026-08-16)
+# Run from the project root unless noted.
+
+# --- Required reading before starting (per Phase 3 brief) ---
+# logs/PROJECT_STATE.json, reports/phase_1/*.md, reports/phase_2/*.md,
+# database/feature_queries.sql, src/features/build_features.py,
+# src/features/validate_features.py
+
+# --- Diagnosing the pre-EDA load failure ---
+# python3 -c "import duckdb; con = duckdb.connect(...); con.sql('DESCRIBE applicant_features').show()"
+# (revealed 29 uppercase-cased pass-through columns; see logs/PHASE_3_ERRORS.md #1)
+
+# --- Fixing database/feature_queries.sql (adding explicit lowercase AS aliases) ---
+# python3 <inline string-replace script over feature_queries.sql, applied via Edit tool for the larger application_base block>
+
+# --- Rebuilding applicant_features from the corrected SQL ---
+python -m src.features.build_features
+
+# --- Regression check: re-running Phase 2's own validation suite against the rebuilt table ---
+python -m src.features.validate_features
+
+# --- Verifying the casing fix ---
+# python3 -c "import duckdb; ... con.sql('DESCRIBE applicant_features').show()"  (0 non-lowercase columns)
+
+# --- Phase 3 EDA computation ---
+# Built src/eda/__init__.py, src/eda/compute_eda.py (Parts 1-10, 14)
+python -m src.eda.compute_eda
+# (first attempt: Part 6 correlation loop + Part 8 mutual_info_classif on full
+#  307,511 rows risked exceeding the ~170-180s per-command wall-clock cap;
+#  fixed per logs/PHASE_3_ERRORS.md #2, re-ran, completed in 61s)
+
+# --- Phase 3 visualizations ---
+# Built src/eda/make_figures.py (9 figure functions)
+python -m src.eda.make_figures
+# (fixed seaborn boxplot palette KeyError and title/subplot overlap,
+#  per logs/PHASE_3_ERRORS.md #3, re-ran)
+
+# --- Visual spot-check ---
+# Read tool used to view reports/phase_3/figures/01_target_distribution.png
+#   and 05_target_vs_feature_boxplots.png directly
+
+# --- Outputs produced ---
+# database/feature_queries.sql                          (modified: casing fix)
+# src/eda/__init__.py
+# src/eda/compute_eda.py
+# src/eda/make_figures.py
+# data/interim/phase3_eda_summary.json
+# data/interim/feature_statistics.csv
+# data/interim/missingness_summary.csv
+# data/interim/correlation_matrix.csv
+# data/interim/feature_selection_decisions.csv           (derived, for FEATURE_SELECTION_DECISIONS.md traceability)
+# reports/phase_3/figures/01_target_distribution.png
+# reports/phase_3/figures/02_missingness_ranking.png
+# reports/phase_3/figures/03_missingness_heatmap_sample.png
+# reports/phase_3/figures/04_financial_variable_distributions.png
+# reports/phase_3/figures/05_target_vs_feature_boxplots.png
+# reports/phase_3/figures/06_categorical_default_rate.png
+# reports/phase_3/figures/07_correlation_heatmap.png
+# reports/phase_3/figures/08_outlier_distributions.png
+# reports/phase_3/figures/09_safe_vs_ablation.png
+# reports/phase_3/PHASE_3_REPORT.md
+# reports/phase_3/TARGET_ANALYSIS.md
+# reports/phase_3/FEATURE_DISTRIBUTIONS.md
+# reports/phase_3/MISSINGNESS_ANALYSIS.md
+# reports/phase_3/CORRELATION_ANALYSIS.md
+# reports/phase_3/OUTLIER_ANALYSIS.md
+# reports/phase_3/PREPROCESSING_PLAN.md
+# reports/phase_3/FEATURE_SELECTION_DECISIONS.md
+# logs/PHASE_3_ERRORS.md
+# logs/PHASE_3_COMMANDS.txt
+# logs/PHASE_3_EXECUTION_LOG.md

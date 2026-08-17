@@ -1,0 +1,21 @@
+# Minimal runtime dependencies for the deployed FastAPI backend
+# (src/api/app.py + src/inference/*). Deliberately excludes the database,
+# EDA/visualization, and notebook dependencies in requirements.txt, which
+# are only needed to reproduce earlier phases from raw data, not to serve
+# predictions from the already-locked model. Keeping this separate keeps
+# the deployed image small and the build fast/reliable.
+#
+# Versions match what is actually installed and verified working against
+# the locked model artifact in this project's development environment
+# (see reports/final/FINAL_PRODUCT_PLAN.md) -- pickled scikit-learn/XGBoost
+# objects are not guaranteed compatible across arbitrary version gaps, so
+# these pins matter for correctness, not just style.
+pandas==2.3.3
+numpy==2.2.6
+scikit-learn==1.7.2
+xgboost==2.1.4
+shap==0.49.1
+pyyaml==6.0.1
+duckdb==1.5.5
+fastapi==0.111.0
+uvicorn[standard]==0.29.0

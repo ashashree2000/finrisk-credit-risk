@@ -1,0 +1,32 @@
+# Phase 2 — commands actually executed, in order (2026-08-16)
+# Run from the project root unless noted.
+
+# --- Pre-investigation queries (informed FEATURE_PROPOSAL.md; run via
+#     python3 -c inline scripts against the DuckDB working database) ---
+# - bureau_balance.STATUS distribution
+# - bureau.CREDIT_ACTIVE / CREDIT_TYPE / CREDIT_CURRENCY distributions
+# - previous_application.NAME_CONTRACT_STATUS / NAME_CONTRACT_TYPE distributions
+# - pos_cash_balance.NAME_CONTRACT_STATUS distribution, SK_DPD range
+# - credit_card_balance.NAME_CONTRACT_STATUS distribution, AMT_CREDIT_LIMIT_ACTUAL=0 count
+# - FLAG_OWN_CAR vs OWN_CAR_AGE null cross-tab
+# - installments_payments payment-delay sign verification (DAYS_ENTRY_PAYMENT - DAYS_INSTALMENT)
+# - AMT_INSTALMENT=0 / AMT_PAYMENT null counts
+# - distinct SK_ID_CURR counts per historical table (for null-rate expectations)
+# Full queries are inlined in this session's tool-call history; results are
+# quoted directly in reports/phase_2/FEATURE_PROPOSAL.md.
+
+# --- Feature SQL execution ---
+python -m src.features.build_features
+
+# --- Validation ---
+python -m src.features.validate_features
+
+# --- Outputs produced ---
+# database/feature_queries.sql          (8 views + 1 final table, DDL/DML)
+# data/interim/phase2_build_summary.json
+# data/interim/phase2_feature_validation.json
+# reports/phase_2/FEATURE_PROPOSAL.md
+# reports/phase_2/FEATURE_CATALOG.md
+# reports/phase_2/DATA_CLEANING_DECISIONS.md
+# reports/phase_2/LEAKAGE_DECISIONS.md
+# reports/phase_2/PHASE_2_REPORT.md

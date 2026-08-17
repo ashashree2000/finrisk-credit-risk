@@ -1,0 +1,64 @@
+{
+  "experiment": "Phase 7 Experiment 15 -- Calibration Decision",
+  "method": "Reused Phase 5 cached validation predictions (data/interim/phase4_models/xgboost_baseline_val_predictions.npz for the locked uncalibrated model; data/interim/phase5_models/calibrated_0_{sigmoid,isotonic}_val_predictions.npz for the calibrated variants). No retraining, no new CalibratedClassifierCV.fit() call. All three variants share the identical 61,503-row internal validation set and identical y_true labels.",
+  "variants_compared": {
+    "A_locked_uncalibrated_xgboost": {
+      "source": "data/interim/phase4_models/xgboost_baseline_val_predictions.npz (the exact locked model)",
+      "mean_predicted_probability": 0.370903,
+      "observed_event_rate": 0.080728,
+      "brier_score": 0.172588,
+      "roc_auc": 0.7808,
+      "pr_auc": 0.277417,
+      "precision_recall_at_0.65": {
+        "precision": 0.257194,
+        "recall": 0.462638
+      }
+    },
+    "B_isotonic_calibrated": {
+      "source": "data/interim/phase5_models/calibrated_0_isotonic_val_predictions.npz (Phase 5 Experiment 13, candidate_0 hyperparameters)",
+      "mean_predicted_probability": 0.080971,
+      "observed_event_rate": 0.080728,
+      "brier_score": 0.065993,
+      "roc_auc": 0.78386,
+      "pr_auc": 0.281677,
+      "precision_recall_at_0.65": {
+        "precision": 0.75,
+        "recall": 0.005438,
+        "note": "threshold 0.65 is not usable for this probability scale -- see Experiment 17/threshold discussion"
+      },
+      "max_predicted_probability": 0.985714
+    },
+    "C_sigmoid_calibrated": {
+      "source": "data/interim/phase5_models/calibrated_0_sigmoid_val_predictions.npz (Phase 5 Experiment 13, candidate_0 hyperparameters)",
+      "mean_predicted_probability": 0.081034,
+      "observed_event_rate": 0.080728,
+      "brier_score": 0.066229,
+      "roc_auc": 0.784104,
+      "pr_auc": 0.282642,
+      "precision_recall_at_0.65": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "note": "threshold 0.65 (and even 0.5) is completely unusable -- sigmoid calibration compresses the maximum predicted probability to 0.4957, so ZERO applicants exceed either threshold"
+      },
+      "max_predicted_probability": 0.495705
+    }
+  },
+  "base_rate_reference": {
+    "validation_positive_rate": 0.080728,
+    "constant_base_rate_predictor_brier": 0.074211
+  },
+  "findings": [
+    "Both calibrated variants (B, C) reduce Brier score substantially relative to the locked raw model (0.1726 -> ~0.066), and both fall below the constant-base-rate-predictor floor (0.0742), indicating genuine retained discrimination alongside improved calibration -- this matches and reconfirms the Phase 5 finding, not a new result.",
+    "Mean predicted probability for both calibrated variants (~0.081) closely tracks the true validation base rate (0.0807), while the raw locked model over-predicts by a factor of ~4.6x (0.371 vs 0.0807) -- a direct, mechanical consequence of scale_pos_weight.",
+    "ROC-AUC/PR-AUC are marginally higher for both calibrated variants (e.g. isotonic ROC-AUC 0.7839 vs raw 0.7808, PR-AUC 0.2817 vs 0.2774) -- but per the Phase 5 audit finding, preserved here without exception: this is CONFOUNDED with CalibratedClassifierCV internal 5-fold ensemble-averaging and CANNOT be attributed to calibration itself. This experiment does not attempt to re-isolate that confound (doing so would require retraining, out of scope) and therefore does not claim calibration improves ranking.",
+    "CRITICAL: neither calibrated variant is usable at the locked threshold 0.65 without re-deriving a new threshold. Isotonic collapses to 0.5% recall at 0.65; sigmoid collapses to a literal zero predictions above 0.5 anywhere in the entire 61,503-row validation set, i.e. the locked 0.65 threshold is mathematically impossible to trigger for the sigmoid-calibrated variant."
+  ],
+  "model_selection_vs_probability_calibration_distinction": "These are two separate questions. (1) MODEL SELECTION: which fitted model/hyperparameters to use -- this experiment does NOT reopen that question; the locked XGBoost (candidate_0 hyperparameters) remains the selected model, unchanged. (2) PROBABILITY CALIBRATION: how to POST-PROCESS that same model's output for probability interpretation -- this is what this experiment addresses. Adopting isotonic calibration would NOT mean selecting a different model; it means applying a documented, evidenced post-processing transform to the same locked model's scores for probability-interpretation purposes only.",
+  "recommendation": {
+    "decision": "RETAIN raw XGBoost output as the ranking/classification score for the locked threshold-0.65 operating point. DO NOT adopt calibrated probabilities as a blanket replacement.",
+    "conditional_adoption": "IF a future downstream use case requires literal probability interpretation (e.g., expected-loss calculations) rather than ranking/classification, THEN the isotonic-calibrated variant (candidate_0, method=isotonic) is the best-evidenced option -- genuinely improved Brier score, not just probability compression (beats the base-rate floor), same underlying model. This would need its OWN re-derived operating threshold (see Experiment 17/Risk Bands) and is a decision for explicit future review, not automatic adoption here.",
+    "not_recommended": "The sigmoid-calibrated variant is NOT recommended for the classification/thresholding use case in its current form -- its compressed probability range (max 0.4957) makes the locked threshold entirely non-functional, and no alternative threshold was derived or evaluated for it in this experiment.",
+    "model_unchanged": true,
+    "threshold_unchanged": true
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "weighted (scale_pos_weight=11.3872)": {
+    "roc_auc": 0.7807996186970401,
+    "pr_auc": 0.2774171424328445,
+    "max_f1_threshold": 0.65,
+    "max_f1": 0.3305987334484744,
+    "precision_at_max_f1": 0.2571940432202441,
+    "recall_at_max_f1": 0.46263846928499497,
+    "precision_recall_at_threshold_0.5": {
+      "precision": 0.19062986227165332,
+      "recall": 0.6662638469284995
+    }
+  },
+  "unweighted (scale_pos_weight=1)": {
+    "roc_auc": 0.7844996353369194,
+    "pr_auc": 0.28271349053753336,
+    "max_f1_threshold": 0.2,
+    "max_f1": 0.3330846698992913,
+    "precision_at_max_f1": 0.31012328529258554,
+    "recall_at_max_f1": 0.35971802618328297,
+    "precision_recall_at_threshold_0.5": {
+      "precision": 0.5754716981132075,
+      "recall": 0.04914400805639477
+    }
+  },
+  "comparison": {
+    "delta_roc_auc_weighted_minus_unweighted": -0.0037,
+    "delta_pr_auc_weighted_minus_unweighted": -0.005296,
+    "delta_max_f1_weighted_minus_unweighted": -0.002486,
+    "note": "ROC-AUC and PR-AUC are threshold-independent ranking measures computed from the identical fitted models regardless of scale_pos_weight's effect on the loss function during training -- any difference here reflects a genuine ranking-quality effect of the weighting, not a threshold artifact. Max-F1 comparison shows whether, once EACH variant is allowed its own best threshold (not forced to share 0.50), the weighted variant still has a usable-recall advantage or whether the unweighted variant catches up once its own optimal threshold is used."
+  }
+}

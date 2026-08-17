@@ -1,0 +1,109 @@
+{
+  "project": "FinRisk",
+  "phase": 7,
+  "status": "completed",
+  "timestamp": "2026-08-16T21:00:00Z",
+  "scope": "Decision readiness, calibration decision, risk-band design, threshold/operating-point analysis, subgroup stability review, model interpretation framework, and a decision-readiness synthesis. NOT a deployment decision. No model, hyperparameter, feature-set, or threshold change was made.",
+  "experiment_15_calibration_decision": {
+    "method": "reused Phase 5 cached predictions, no retraining",
+    "variants": ["locked uncalibrated XGBoost", "isotonic-calibrated candidate_0", "sigmoid-calibrated candidate_0"],
+    "key_finding": "sigmoid-calibrated max predicted probability is 0.4957 -- strictly below threshold 0.65 (and even 0.50), making zero positive classifications possible at the locked threshold for that variant",
+    "recommendation": "retain raw XGBoost output as ranking score; do not adopt calibration; isotonic variant remains a documented, evidenced, not-adopted option for future literal-probability use cases",
+    "model_selection_reopened": false,
+    "threshold_changed": false,
+    "confound_caveat_preserved": true
+  },
+  "experiment_16_risk_bands": {
+    "schemes_evaluated": ["quintile_equal_population", "decile_equal_population", "threshold_anchored_3band"],
+    "decile_event_rate_range": [0.0096, 0.2974],
+    "threshold_anchored_bands": {"Low": 0.0227, "Medium": 0.0826, "High": 0.2572},
+    "consistency_check": "threshold-anchored High band precision (0.2572) matches Phase 4's published precision at threshold 0.65 exactly -- direct mathematical identity, confirms correctness",
+    "no_approval_rejection_language_used": true
+  },
+  "experiment_17_threshold_analysis": {
+    "method": "reused results/phase_4/threshold_metrics.csv directly, no recomputation",
+    "thresholds_reported": [0.30, 0.50, 0.65, 0.70, 0.80],
+    "locked_threshold_retained": true,
+    "no_monetary_cost_invented": true
+  },
+  "experiment_18_subgroup_review": {
+    "method": "reused results/phase_6/subgroup_analysis_validation.csv, added 95% Wilson score confidence intervals",
+    "stable_patterns_found": ["gender (recall, FPR)", "age band (monotonic recall gradient)", "education (4 of 5 categories)", "income band (smaller effect)"],
+    "unreliable_subgroups": ["education: Academic degree (n=33, 0 positive cases)"],
+    "fairness_or_legal_claim_made": false
+  },
+  "experiment_19_interpretation_framework": {
+    "layers_defined": ["raw XGBoost score", "calibrated probability (not adopted)", "binary classification at 0.65", "risk band (descriptive only)"],
+    "top_feature_reused_from_phase6": "ext_source_mean",
+    "causal_language_used": false
+  },
+  "experiment_20_decision_readiness": {
+    "questions_answered": 11,
+    "production_readiness_established": false,
+    "deployment_recommended": false
+  },
+  "tests": {
+    "file": "tests/test_phase7_models.py",
+    "passed": 24,
+    "failed": 0,
+    "skipped": 0,
+    "combined_with_phase4_5_6_tests_passed": 71,
+    "combined_with_phase4_5_6_tests_failed": 0
+  },
+  "prior_phase_integrity": {
+    "phase4_checked_files": ["results/phase_4/model_comparison.csv", "results/phase_4/final_test_predictions.csv"],
+    "phase5_checked_files": ["results/phase_5/hyperparameter_search_results.csv", "results/phase_5/weighted_vs_unweighted_summary.json", "results/phase_5/calibration_results.csv"],
+    "phase6_checked_files": ["results/phase_6/final_model_manifest.json", "results/phase_6/subgroup_analysis_validation.csv", "results/phase_6/phase6_test_predictions.csv"],
+    "checksum_method": "md5",
+    "result": "all unchanged, byte-identical to pre-Phase-7 state"
+  },
+  "test_set_integrity": {
+    "held_out_test_labels_used_anywhere_in_phase7": false,
+    "all_phase7_empirical_analysis_population": "61,503-row internal validation set exclusively",
+    "verified_by_test": "tests/test_phase7_models.py::test_no_test_set_sk_id_curr_used_in_phase7_results, test_no_test_target_values_referenced_in_phase7_source"
+  },
+  "git": {
+    "repository_exists": false,
+    "status_output": "fatal: not a git repository (or any parent up to mount point)",
+    "commit_made": false
+  },
+  "files_created": [
+    "reports/phase_7/PHASE_7_PLAN.md", "reports/phase_7/CALIBRATION_DECISION.md",
+    "reports/phase_7/RISK_BANDS.md", "reports/phase_7/THRESHOLD_ANALYSIS.md",
+    "reports/phase_7/SUBGROUP_REVIEW.md", "reports/phase_7/MODEL_INTERPRETATION_FRAMEWORK.md",
+    "reports/phase_7/DECISION_READINESS.md", "reports/phase_7/PHASE_7_REPORT.md",
+    "results/phase_7/calibration_decision.json", "results/phase_7/calibration_comparison_metrics.csv",
+    "results/phase_7/risk_bands.csv", "results/phase_7/threshold_operating_points.csv",
+    "results/phase_7/subgroup_analysis.csv", "results/phase_7/subgroup_risk_band_distribution.csv",
+    "results/phase_7/decision_readiness.json",
+    "figures/phase_7/calibration_comparison.png", "figures/phase_7/risk_band_event_rates.png",
+    "figures/phase_7/threshold_tradeoffs.png", "figures/phase_7/subgroup_operating_characteristics.png",
+    "tests/test_phase7_models.py",
+    "logs/PHASE_7_ERRORS.md", "logs/PHASE_7_EXECUTION_LOG.md", "logs/PHASE_7_CHECKPOINT.json"
+  ],
+  "files_modified": [
+    "logs/PROJECT_STATE.json (updated for Phase 7 completion)"
+  ],
+  "errors": [],
+  "warnings": [
+    "Sigmoid-calibrated probabilities cannot be classified at the locked threshold (0.65) at all -- max value 0.4957",
+    "Isotonic-calibrated probabilities collapse to 0.5% recall at the locked threshold -- confirms threshold non-transferability (Phase 5/6 finding, reconfirmed)",
+    "No monetary cost model exists for threshold selection -- Experiment 17 describes tradeoffs, does not recommend a cost-optimal point",
+    "Subgroup findings are statistically stable but not evaluated against any fairness/legal standard",
+    "The 'Academic degree' education subgroup (n=33) remains statistically unreliable"
+  ],
+  "assumptions": [],
+  "decisions": [
+    "Did not adopt calibration; retained raw XGBoost output as the locked model's interpretation for ranking/classification",
+    "Did not change the locked threshold (0.65)",
+    "Did not change the locked model, hyperparameters, or feature set",
+    "Built risk bands on the raw locked score, not a calibrated probability, consistent with the calibration decision",
+    "Reused Phase 4/5/6 artifacts wherever possible rather than recomputing, to avoid any risk of introducing inconsistency"
+  ],
+  "next_steps": [
+    "If a future use case requires literal probability interpretation, adopt the isotonic-calibrated variant after explicit review, with a re-derived operating threshold",
+    "If business cost information for false positives/negatives becomes available, revisit the threshold recommendation using results/phase_7/threshold_operating_points.csv",
+    "Any deployment consideration requires: a genuinely labeled evaluation population, formal fairness/legal review, monitoring/drift design, and explicit authorization -- none performed in Phase 7",
+    "Do not begin Phase 8, API, UI, dashboard, chatbot, or deployment work until explicitly authorized"
+  ]
+}

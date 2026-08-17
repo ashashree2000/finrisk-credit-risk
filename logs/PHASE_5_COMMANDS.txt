@@ -1,0 +1,52 @@
+# Phase 5 command log (representative commands, in execution order)
+# FinRisk -- Model Optimization, Calibration & Operating-Point Validation
+
+# --- Pre-work: inspection (read-only) ---
+cat logs/PROJECT_STATE.json
+cat logs/PHASE_4_CHECKPOINT.json
+ls data/interim/phase4_models/
+cat results/phase_4/model_comparison.csv
+cat results/phase_4/experiment_registry.csv
+md5sum results/phase_4/model_comparison.csv results/phase_4/final_test_predictions.csv
+python -m pytest tests/test_phase4_models.py -v
+
+# --- Experiment 11: hyperparameter search ---
+python -m src.models.hyperparameter_search 0 4
+python -m src.models.hyperparameter_search 5 10
+python -m src.models.hyperparameter_search 11 15
+python3 - <<'PY'
+# paired stratified bootstrap test, candidate_15 vs candidate_0
+# (2000 resamples, RandomState(42)) -- see results/phase_5/candidate15_vs_baseline_bootstrap_test.json
+PY
+
+# --- Experiment 12: weighted vs unweighted (no retraining) ---
+python -m src.models.weighted_vs_unweighted
+
+# --- xgboost/sklearn compatibility issue diagnosed here (see logs/PHASE_5_ERRORS.md #1) ---
+python3 -c "from sklearn.base import is_classifier; import xgboost as xgb; print(is_classifier(xgb.XGBClassifier()))"
+python3 -c "from sklearn.utils import get_tags; import xgboost as xgb; print(get_tags(xgb.XGBClassifier()))"
+pip show xgboost
+pip install "xgboost==2.1.4" --break-system-packages --dry-run
+pip install "xgboost==2.1.4" --break-system-packages
+python3 - <<'PY'
+# regression check: re-predict xgboost_baseline_pipeline.joblib under xgboost 2.1.4,
+# compare against originally-cached xgboost_baseline_val_predictions.npz
+# result: max abs diff == 0.0, identical (exact)
+PY
+python -m pytest tests/test_phase4_models.py tests/test_phase5_models.py -v
+# result: 28 passed
+
+# --- Experiment 13: calibration (leakage-safe) ---
+python -m src.models.calibration_phase5 0 sigmoid
+python -m src.models.calibration_phase5 0 isotonic
+python -m src.models.calibration_phase5 15 sigmoid
+python -m src.models.calibration_phase5 15 isotonic
+
+# --- Experiment 14: operating-point analysis (no retraining) ---
+python -m src.models.operating_point_analysis
+
+# --- Verification ---
+python -m pytest tests/test_phase4_models.py tests/test_phase5_models.py -v
+# result: 28 passed, 0 failed, 0 skipped
+md5sum results/phase_4/model_comparison.csv results/phase_4/final_test_predictions.csv
+# result: unchanged, matches pre-Phase-5 checksums

@@ -1,0 +1,64 @@
+# Phase 6 command log (representative commands, in execution order)
+# FinRisk -- Final Model Validation, Risk Interpretation & Held-Out Test Evaluation
+
+# --- Step 0: identity verification ---
+grep -ril "finguide" . | grep -v .git
+grep -in "finguide" logs/PROJECT_STATE.json logs/PHASE_4_EXECUTION_LOG.md reports/phase_4/PHASE_4_REPORT.md reports/phase_4/PHASE_4_VALIDATION.md
+
+# --- Step 1/3: audit locked model + critical test-label check ---
+python3 -c "from src.models import data_utils; ..."  # verified 122 features, splits, target-null check on held-out test rows
+cat results/phase_4/final_model_selection.json
+cat src/models/final_model.py
+cat data/interim/phase4_splits.json
+
+# --- Step 2: model lock record ---
+mkdir -p results/phase_6 figures/phase_6 reports/phase_6 data/interim/phase6_models
+# wrote results/phase_6/MODEL_LOCK.json, results/phase_6/test_label_availability.json
+
+# --- Step 4: locked-model reproducibility + test predictions (no metrics, no labels) ---
+python3 -c "
+# loaded data/interim/phase4_models/final_model_refit_all_train_pipeline.joblib,
+# re-ran predict_proba on 48,744 held-out test rows under xgboost 2.1.4,
+# compared to results/phase_4/final_test_predictions.csv -> max abs diff 2.98e-08
+# then performed a FRESH refit (same code path, same 307,511 rows, seed=42)
+# under xgboost 2.1.4 -> max abs diff vs Phase 4 CSV also 2.98e-08
+# wrote results/phase_6/phase6_test_predictions.csv, reproducibility_check.json
+"
+
+# --- Step 7: SHAP global interpretation ---
+pip install shap --break-system-packages
+python3 -c "
+# loaded data/interim/phase4_models/xgboost_baseline_pipeline.joblib
+# shap.TreeExplainer on a deterministic stratified 5,000-row internal-validation sample (seed=42)
+# verified SHAP additivity: base_value + sum(shap) reconstructs model margin to 4.5e-06
+# wrote data/interim/phase6_models/shap_values_sample.npz, results/phase_6/shap_global_importance.csv,
+#       figures/phase_6/shap_global_importance_top20.png
+"
+
+# --- Step 8: local explanations ---
+python3 -c "
+# selected deterministic lowest-sk_id_curr TP/FP/FN/TN from the SHAP sample (threshold 0.65)
+# wrote results/phase_6/local_explanation_selected_ids.json, local_explanations.json
+"
+
+# --- Step 9/10: error analysis + subgroup analysis (validation set -- test labels unavailable) ---
+python3 -c "
+# recomputed TP/TN/FP/FN group means for SHAP-important features on full 61,503-row validation set
+# confirmed confusion counts match Phase 4 exactly (TP=2297, TN=49904, FP=6634, FN=2668)
+# computed subgroup metrics (gender, age band, education, income band) at threshold 0.65
+# wrote results/phase_6/subgroup_analysis_validation.csv
+"
+
+# --- Step 12: final model manifest ---
+python3 -c "import sklearn, xgboost, pandas, numpy, shap; print(...)"  # software versions
+# wrote results/phase_6/final_model_manifest.json, final_model_feature_list.json
+
+# --- Step 13: tests ---
+# wrote tests/test_phase6_models.py (19 tests)
+python -m pytest tests/ -q
+# result: 47 passed (15 Phase 4 + 13 Phase 5 + 19 Phase 6)
+
+# --- Step 14: integrity check ---
+md5sum results/phase_4/model_comparison.csv results/phase_4/final_test_predictions.csv
+md5sum results/phase_5/hyperparameter_search_results.csv results/phase_5/weighted_vs_unweighted_summary.json results/phase_5/calibration_results.csv
+# result: all unchanged, matches pre-Phase-6 recorded checksums

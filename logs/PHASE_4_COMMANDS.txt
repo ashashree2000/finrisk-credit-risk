@@ -1,0 +1,86 @@
+# Phase 4 — commands actually executed, in order (2026-08-16)
+# Run from the project root unless noted.
+
+# --- Project identity verification & environment setup ---
+# head -50 README.md ; grep -l "applicant_features" -r reports/ database/ src/
+# python3 -c "import json; d=json.load(open('logs/PROJECT_STATE.json')); print(d['project'], d['current_phase'], d['status'])"
+pip install xgboost==2.0.3 --break-system-packages
+python3 -c "import xgboost; print(xgboost.__version__)"
+pip install pytest --break-system-packages
+
+# --- Data split ---
+python -m src.models.data_utils
+# writes data/interim/phase4_splits.json (246,008 internal train / 61,503
+# internal val / 48,744 held-out test rows)
+
+# --- Baseline model training (Experiment 1) ---
+python -m src.models.train_models logistic_regression logistic_regression_baseline
+python -m src.models.train_models decision_tree decision_tree_baseline
+python -m src.models.train_models random_forest random_forest_baseline
+python -m src.models.train_models xgboost xgboost_baseline
+# (first xgboost attempt failed -- see logs/PHASE_4_ERRORS.md #2 -- fixed
+#  src/models/preprocessing.py, re-ran with correct imbalance_strategy via:)
+# python3 -c "from src.models.train_models import run_single_model; run_single_model('xgboost', 'xgboost_baseline', imbalance_strategy='scale_pos_weight')"
+
+# --- Threshold analysis (Experiment 2) ---
+python -m src.models.threshold_analysis
+# writes results/phase_4/threshold_metrics.csv, figures/phase_4/threshold_sensitivity.png
+
+# --- PR/ROC curves and confusion matrices (Experiments 3 & 4) ---
+python -m src.models.curves_and_confusion
+# writes figures/phase_4/{pr_curves,roc_curves,confusion_matrices_threshold_0.5}.png
+
+# --- Feature importance (Experiments 5 & 6) ---
+python -m src.models.feature_importance
+# writes results/phase_4/feature_importance.csv
+
+# --- Redundancy ablation (Experiment 7) ---
+python -m src.models.ablation_redundancy logistic_regression decision_tree
+python -m src.models.ablation_redundancy random_forest xgboost
+
+# --- Outlier-treatment ablation (Experiment 8) ---
+python -m src.models.ablation_outlier
+
+# --- Class-imbalance experiment (Experiment 9) ---
+python -m src.models.ablation_class_imbalance
+
+# --- Calibration analysis (Experiment 10) ---
+python -m src.models.calibration_analysis
+# writes results/phase_4/calibration_results.json, figures/phase_4/calibration_curves.png
+
+# --- Error analysis (best validation model at selected threshold) ---
+python -m src.models.error_analysis
+# writes results/phase_4/error_analysis_*.csv, error_analysis_summary.json
+
+# --- Final model refit and held-out test prediction ---
+python -m src.models.final_model
+# writes results/phase_4/final_test_predictions.csv, final_model_selection.json
+
+# --- Tests ---
+python -m pytest tests/test_phase4_models.py -v
+# 15 passed, 0 failed, 0 skipped
+
+# --- Outputs produced ---
+# src/models/{data_utils,preprocessing,evaluate,results_io,train_models,
+#             run_baselines,threshold_analysis,curves_and_confusion,
+#             feature_importance,ablation_redundancy,ablation_outlier,
+#             ablation_class_imbalance,calibration_analysis,
+#             error_analysis,final_model}.py
+# data/interim/phase4_splits.json
+# data/interim/phase4_models/*.joblib, *_val_predictions.npz (25 files)
+# results/phase_4/{model_comparison,experiment_registry,threshold_metrics,
+#                  feature_importance,error_analysis_numeric_profile,
+#                  error_analysis_categorical_profile,
+#                  error_analysis_missingness_profile,
+#                  error_analysis_history_flags,
+#                  final_test_predictions}.csv
+# results/phase_4/{calibration_results,error_analysis_summary,
+#                  final_model_selection}.json
+# figures/phase_4/{pr_curves,roc_curves,confusion_matrices_threshold_0.5,
+#                  threshold_sensitivity,calibration_curves}.png
+# reports/phase_4/{PHASE_4_REPORT,MODEL_COMPARISON,THRESHOLD_ANALYSIS,
+#                  FEATURE_IMPORTANCE,ABLATION_ANALYSIS,ERROR_ANALYSIS,
+#                  PHASE_4_VALIDATION}.md
+# tests/test_phase4_models.py
+# logs/PHASE_4_ERRORS.md, PHASE_4_COMMANDS.txt, PHASE_4_EXECUTION_LOG.md,
+#      PHASE_4_CHECKPOINT.json

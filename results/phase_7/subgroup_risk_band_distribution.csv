@@ -1,0 +1,17 @@
+dimension,subgroup,pct_low,pct_medium,pct_high
+gender,F,50.68,37.93,11.39
+gender,M,35.41,44.07,20.52
+age_band,<30,26.73,46.89,26.38
+age_band,30-40,39.23,42.09,18.68
+age_band,40-50,47.54,39.48,12.98
+age_band,50-60,54.49,37.02,8.5
+age_band,60+,62.15,33.44,4.41
+education,Academic degree,57.58,18.18,24.24
+education,Higher education,61.88,30.89,7.23
+education,Incomplete higher,39.68,44.05,16.27
+education,Lower secondary,36.22,45.27,18.51
+education,Secondary / secondary special,40.17,42.94,16.89
+income_band,Q1(low),43.07,41.6,15.33
+income_band,Q2,41.98,41.76,16.26
+income_band,Q3,44.22,40.73,15.05
+income_band,Q4(high),52.84,35.72,11.44

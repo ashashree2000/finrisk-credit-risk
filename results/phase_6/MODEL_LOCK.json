@@ -1,0 +1,48 @@
+{
+  "purpose": "Phase 6 model-lock record. This file freezes the exact model configuration BEFORE any held-out test set evaluation was performed in Phase 6. No model selection, hyperparameter tuning, threshold optimization, feature selection, or calibration fitting occurring after this record was written may use held-out test labels (which do not exist for this dataset -- see results/phase_6/test_label_availability.json).",
+  "locked_at": "start of Phase 6, before any test-set prediction/evaluation code ran",
+  "source_of_truth": "results/phase_4/final_model_selection.json and src/models/final_model.py (Phase 4), re-verified against src/models/train_models.py and data/interim/phase4_splits.json during Phase 6 Step 1 audit",
+  "model": {
+    "family": "xgboost",
+    "feature_set": "full_122",
+    "feature_count": 122,
+    "excluded_columns": ["sk_id_curr", "target", "is_train"],
+    "preprocessing_variant": "standard (native XGBoost missing-value handling, ordinal-encoded categoricals, no numeric imputation)",
+    "imbalance_strategy": "scale_pos_weight",
+    "scale_pos_weight_formula": "negative_count / positive_count, computed from the internal training split at Experiment-1 time (246,008 rows) and re-derived identically at final-refit time (307,511 rows)",
+    "scale_pos_weight_value_internal_train_246008": 11.3872,
+    "scale_pos_weight_value_full_refit_307511": 11.387150050352467,
+    "hyperparameters": {
+      "n_estimators": 300,
+      "max_depth": 5,
+      "learning_rate": 0.08,
+      "subsample": 0.8,
+      "colsample_bytree": 0.8,
+      "min_child_weight": 5,
+      "reg_lambda": 1.0,
+      "gamma": 0.0,
+      "tree_method": "hist",
+      "eval_metric": "aucpr"
+    },
+    "random_seed": 42,
+    "threshold": 0.65,
+    "threshold_criterion": "maximum F1 on the Phase 4 internal-validation threshold sweep (statistical criterion, no monetary cost model)",
+    "selection_phase": "Phase 4 (Experiment 1, threshold sweep, model comparison); re-audited and retained unchanged by Phase 5 (Experiments 11-14) after finding no statistically robust improvement"
+  },
+  "data_membership_locked": {
+    "modeling_population_rows": 307511,
+    "internal_train_rows": 246008,
+    "internal_validation_rows": 61503,
+    "held_out_test_rows": 48744,
+    "total_applicant_features_rows": 356255,
+    "split_source_file": "data/interim/phase4_splits.json",
+    "split_seed": 42
+  },
+  "explicitly_forbidden_after_this_lock": [
+    "Using held-out test labels for model selection, hyperparameter tuning, threshold selection, feature selection, or calibration fitting",
+    "Optimizing the 0.65 threshold on held-out test performance",
+    "Changing the model because held-out test performance differs from validation performance",
+    "Modifying results/phase_4/ or results/phase_5/ artifacts"
+  ],
+  "note_on_test_labels": "This project's held-out test set (application_test.csv, 48,744 rows) is the genuine Kaggle Home Credit Default Risk competition test set. TARGET is null for all 48,744 rows -- verified both in Phase 4 (final_model.py asserts df_test['target'].isna().all()) and independently re-verified in Phase 6 Step 3. No test-set metrics (ROC-AUC, PR-AUC, precision, recall, F1, confusion matrix, etc.) can be computed anywhere in this project, in any phase, because ground-truth labels for this population were never released. This is a structural property of the dataset, not a Phase 6 finding."
+}

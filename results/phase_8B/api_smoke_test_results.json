@@ -1,0 +1,40 @@
+{
+  "purpose": "Phase 8B Step 17 -- manual smoke test of a real uvicorn server process (not TestClient), to confirm the HTTP layer works end-to-end outside of pytest. Inference plumbing check only; no evaluation metric computed, no test-set label used.",
+  "server": {
+    "command": "python3 -m uvicorn src.api.app:app --host 127.0.0.1 --port 8124",
+    "note": "The sandboxed shell environment isolates each tool invocation in its own process namespace, so a background server process does not persist across separate bash tool calls. The full smoke test below (start server, health check, single predict, forbidden-field predict, batch predict, stop server) was therefore run within a single shell invocation, which is sufficient to exercise the real HTTP server path end-to-end."
+  },
+  "checks": [
+    {
+      "request": "GET /health",
+      "status": 200,
+      "response": {
+        "status": "ok",
+        "model": "FinRisk locked XGBoost credit-risk model",
+        "model_version": "finrisk-xgboost-locked-c730fc118717",
+        "feature_count": 122,
+        "threshold": 0.65,
+        "score_type": "raw_xgboost_risk_score"
+      }
+    },
+    {
+      "request": "POST /predict (real internal-validation applicant, sk_id_curr=139121, explain=false default)",
+      "status": 200,
+      "risk_score": 0.202387,
+      "risk_band": "Low model-risk band",
+      "classification": "model predicts lower likelihood of repayment difficulty",
+      "note": "Applicant is a real internal-validation record used purely as plumbing input; its TARGET label was NOT read, sent, or used for anything -- this is inference only, not evaluation."
+    },
+    {
+      "request": "POST /predict with body {\"target\": 1} (forbidden field)",
+      "status": 422,
+      "detail": "Forbidden field(s) present in applicant record: ['target']. TARGET, is_train, and similar leakage-risk fields must never be supplied to inference."
+    },
+    {
+      "request": "POST /predict/batch with [applicant, applicant]",
+      "status": 200,
+      "result_count": 2
+    }
+  ],
+  "result": "PASS -- all four real-HTTP checks behaved as designed against a live uvicorn process."
+}

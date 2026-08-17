@@ -1,0 +1,8 @@
+{
+  "cached_pipeline_vs_phase4_csv_max_abs_diff": 2.979812618875144e-08,
+  "fresh_refit_xgboost214_vs_phase4_csv_max_abs_diff": 2.979812618875144e-08,
+  "scale_pos_weight_recomputed": 11.387150050352467,
+  "fresh_refit_time_s": 13.78,
+  "xgboost_version_used_phase4_original": "2.0.3",
+  "xgboost_version_used_phase6_verification": "2.1.4"
+}

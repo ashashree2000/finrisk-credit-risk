@@ -1,0 +1,90 @@
+{
+  "project": "FinRisk",
+  "phase": "8A",
+  "status": "completed",
+  "timestamp": "2026-08-16T23:50:00Z",
+  "scope": "Inference and risk-scoring engine around the LOCKED Phase 4/6 model. No retraining, no hyperparameter tuning, no threshold change, no calibration adoption, no model modification. No API/UI/deployment work.",
+  "locked_model_used": {
+    "pipeline_artifact": "data/interim/phase4_models/final_model_refit_all_train_pipeline.joblib",
+    "manifest_reference": "results/phase_6/final_model_manifest.json",
+    "model_version_id": "finrisk-xgboost-locked-c730fc118717",
+    "feature_count": 122,
+    "threshold": 0.65,
+    "verification_result": "PASS -- matches manifest on model type, feature count, excluded columns, hyperparameters, threshold"
+  },
+  "module_created": {
+    "location": "src/inference/",
+    "files": ["__init__.py", "model_lock.py", "schema.py", "risk_bands.py", "explain.py", "predict.py"]
+  },
+  "risk_band_methodology": {
+    "reused_from": "results/phase_7/risk_bands.csv, threshold_anchored_3band scheme",
+    "boundaries": {"low_medium": 0.30, "medium_high": 0.65},
+    "labels": ["Low model-risk band", "Medium model-risk band", "High model-risk band"],
+    "new_scheme_invented": false
+  },
+  "sanity_check_reproduction": {
+    "test_A_plumbing_vs_xgboost_baseline_cached_val_predictions": {"n": 25, "max_abs_diff": 0.0},
+    "test_B_locked_pipeline_vs_published_test_predictions": {"n": 25, "max_abs_diff": 4.999999999588667e-07},
+    "is_evaluation": false,
+    "note": "predictions-vs-predictions consistency checks only; no label was used or could be used"
+  },
+  "tests": {
+    "file": "tests/test_phase8_inference.py",
+    "passed": 41,
+    "failed": 0,
+    "skipped": 0,
+    "combined_with_phase4_5_6_7_tests_passed": 112,
+    "combined_with_phase4_5_6_7_tests_failed": 0
+  },
+  "prior_phase_integrity": {
+    "phase4_checked_files": ["results/phase_4/model_comparison.csv", "results/phase_4/final_test_predictions.csv"],
+    "phase5_checked_files": ["results/phase_5/hyperparameter_search_results.csv", "results/phase_5/weighted_vs_unweighted_summary.json", "results/phase_5/calibration_results.csv"],
+    "phase6_checked_files": ["results/phase_6/final_model_manifest.json", "results/phase_6/subgroup_analysis_validation.csv", "results/phase_6/phase6_test_predictions.csv"],
+    "phase7_checked_files": ["results/phase_7/risk_bands.csv", "results/phase_7/threshold_operating_points.csv"],
+    "checksum_method": "md5",
+    "result": "all unchanged",
+    "final_test_predictions_csv_overwritten": false
+  },
+  "test_set_integrity": {
+    "target_labels_used_anywhere_in_phase8": false,
+    "evaluation_metrics_computed_anywhere_in_phase8": false,
+    "note": "Step 10's held-out-test-row check compares predictions to already-published predictions only, never to a label"
+  },
+  "git": {
+    "repository_exists": false,
+    "commit_made": false
+  },
+  "files_created": [
+    "src/inference/__init__.py", "src/inference/model_lock.py", "src/inference/schema.py",
+    "src/inference/risk_bands.py", "src/inference/explain.py", "src/inference/predict.py",
+    "reports/phase_8/PHASE_8_PLAN.md", "reports/phase_8/PHASE_8_REPORT.md",
+    "results/phase_8/inference_output_schema.json", "results/phase_8/model_lock_verification.json",
+    "results/phase_8/sanity_check_reproduction.json",
+    "tests/test_phase8_inference.py",
+    "logs/PHASE_8_ERRORS.md", "logs/PHASE_8_EXECUTION_LOG.md", "logs/PHASE_8_CHECKPOINT.json"
+  ],
+  "files_modified": [
+    "logs/PROJECT_STATE.json (updated for Phase 8A completion)"
+  ],
+  "errors": [],
+  "warnings": [
+    "Two distinct fitted pipeline objects exist with identical hyperparameters (xgboost_baseline, val-fit; final_model_refit_all_train, all-data-fit) -- the inference layer intentionally loads only the latter (the Phase 6-designated production reference); this distinction is documented, not glossed over",
+    "Phase 8A's applicant input schema covers the 122 already-engineered model features only -- constructing those features from raw multi-table application/bureau/POS/credit-card/installment data (the Phase 2 SQL pipeline) is explicitly out of scope",
+    "No git repository exists anywhere in the accessible filesystem for this project"
+  ],
+  "assumptions": [
+    "Applicant input is a record of the 122 already-engineered model features (shaped like applicant_features restricted to the 122-column baseline), not raw application-table data -- stated explicitly in PHASE_8_PLAN.md rather than silently assumed"
+  ],
+  "decisions": [
+    "Loaded the all-data-refit pipeline (final_model_refit_all_train) as the locked inference model, per the Phase 6 manifest's explicit designation, not the validation-fit xgboost_baseline pipeline",
+    "Reused the Phase 7 threshold_anchored_3band risk-band scheme exactly, did not invent a new banding system",
+    "Reused the Phase 6 SHAP TreeExplainer methodology exactly for per-applicant explanations",
+    "Ran two separate reproduction checks against two correct, distinct reference artifacts rather than conflating xgboost_baseline and final_model_refit_all_train",
+    "Did not retrain, tune, recalibrate, or change the threshold anywhere in Phase 8A"
+  ],
+  "next_steps": [
+    "Phase 8B or later: API/UI/deployment work, if explicitly authorized",
+    "A real-time feature-engineering path from raw application/bureau/POS/credit-card/installment data to the 122-feature applicant record (currently out of scope, applicant input assumes pre-engineered features)",
+    "Do not begin any of the above until explicitly authorized"
+  ]
+}

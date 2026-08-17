@@ -1,0 +1,153 @@
+{
+  "project": "FinRisk",
+  "phase": 5,
+  "status": "completed",
+  "timestamp": "2026-08-16T19:00:00Z",
+  "scope": "Model optimization, calibration, and operating-point validation. No final refit performed; no new held-out test predictions generated; Phase 4 final model and threshold remain the reference pending explicit review.",
+  "preserved_from_phase4": {
+    "internal_train_rows": 246008,
+    "internal_val_rows": 61503,
+    "held_out_test_rows": 48744,
+    "random_seed": 42,
+    "splits_file": "data/interim/phase4_splits.json",
+    "baseline_roc_auc": 0.780800,
+    "baseline_pr_auc": 0.277417,
+    "baseline_threshold": 0.65,
+    "baseline_model": "xgboost (full 122 features, computed scale_pos_weight=11.3872)"
+  },
+  "experiment_11_hyperparameter_search": {
+    "n_candidates": 16,
+    "n_random_candidates": 15,
+    "search_seed": 42,
+    "candidate_0_reproduces_phase4_exactly": true,
+    "best_candidate_id": 15,
+    "best_candidate_params": {
+      "max_depth": 6, "learning_rate": 0.03, "n_estimators": 500, "subsample": 0.8,
+      "colsample_bytree": 0.6, "min_child_weight": 10, "reg_lambda": 2.0, "gamma": 0.1
+    },
+    "best_candidate_roc_auc": 0.781498,
+    "best_candidate_pr_auc": 0.280542,
+    "delta_pr_auc_vs_baseline": 0.003125,
+    "delta_roc_auc_vs_baseline": 0.000698,
+    "crosses_mechanical_0.003_threshold": true,
+    "bootstrap_test": {
+      "resamples": 2000,
+      "seed": 42,
+      "pr_auc_95ci": [-0.0001, 0.0063],
+      "pr_auc_p_delta_le_0": 0.027,
+      "roc_auc_95ci": [-0.0008, 0.0022],
+      "roc_auc_p_delta_le_0": 0.1905
+    },
+    "genuine_improvement_confirmed": false,
+    "decision": "NOT promoted; Phase 4 baseline retained as reference model. Candidate 15 carried forward for Experiments 13-14 as a documented alternative only.",
+    "status": "completed"
+  },
+  "experiment_12_weighted_vs_unweighted": {
+    "method": "reused cached Phase 4 predictions, no retraining",
+    "weighted": {"roc_auc": 0.780800, "pr_auc": 0.277417, "max_f1_threshold": 0.65, "max_f1": 0.330599, "precision_at_max_f1": 0.257194, "recall_at_max_f1": 0.462638},
+    "unweighted": {"roc_auc": 0.784500, "pr_auc": 0.282713, "max_f1_threshold": 0.20, "max_f1": 0.333085, "precision_at_max_f1": 0.310123, "recall_at_max_f1": 0.359718},
+    "finding": "scale_pos_weight does not provide a genuine ranking benefit (unweighted has slightly better ROC-AUC/PR-AUC and marginally higher max-F1 once each variant uses its own best threshold); weighting mainly relocates the probability distribution and shifts the precision/recall tradeoff toward higher recall at the weighted model's chosen threshold.",
+    "status": "completed"
+  },
+  "experiment_13_calibration": {
+    "protocol": "CalibratedClassifierCV(cv=5) fit on internal-training split only (246,008 rows); internal validation split (61,503 rows) used strictly for scoring, never for fitting",
+    "candidates_calibrated": [0, 15],
+    "methods": ["sigmoid", "isotonic"],
+    "results": [
+      {"candidate_id": 0, "method": "sigmoid", "brier_uncalibrated": 0.172588, "brier_calibrated": 0.066229, "brier_improvement": 0.106359, "roc_auc_uncalibrated": 0.780800, "roc_auc_calibrated": 0.784104, "pr_auc_uncalibrated": 0.277417, "pr_auc_calibrated": 0.282642},
+      {"candidate_id": 0, "method": "isotonic", "brier_uncalibrated": 0.172588, "brier_calibrated": 0.065993, "brier_improvement": 0.106595, "roc_auc_uncalibrated": 0.780800, "roc_auc_calibrated": 0.783860, "pr_auc_uncalibrated": 0.277417, "pr_auc_calibrated": 0.281677},
+      {"candidate_id": 15, "method": "sigmoid", "brier_uncalibrated": 0.169851, "brier_calibrated": 0.066232, "brier_improvement": 0.103619, "roc_auc_uncalibrated": 0.781498, "roc_auc_calibrated": 0.783060, "pr_auc_uncalibrated": 0.280542, "pr_auc_calibrated": 0.282352},
+      {"candidate_id": 15, "method": "isotonic", "brier_uncalibrated": 0.169851, "brier_calibrated": 0.066009, "brier_improvement": 0.103842, "roc_auc_uncalibrated": 0.781498, "roc_auc_calibrated": 0.782939, "pr_auc_uncalibrated": 0.280542, "pr_auc_calibrated": 0.280637}
+    ],
+    "base_rate_only_brier_floor": 0.0741,
+    "genuine_improvement": true,
+    "caveat": "ROC-AUC/PR-AUC increases post-calibration are confounded with CalibratedClassifierCV's internal 5-fold ensemble-averaging and should not be cited as a pure calibration-driven ranking improvement; Brier improvement is clean and directly attributable to calibration.",
+    "recalibration_adopted": false,
+    "status": "completed"
+  },
+  "experiment_14_operating_point_analysis": {
+    "candidates_evaluated": ["xgboost_baseline (weighted)", "xgboost_imbalance_unweighted", "candidate_15", "calibrated_0_isotonic"],
+    "metrics_at_threshold_0.65": [
+      {"candidate": "xgboost_baseline", "precision": 0.2572, "recall": 0.4626, "f1": 0.3306},
+      {"candidate": "xgboost_imbalance_unweighted", "precision": 0.7403, "recall": 0.0115, "f1": 0.0226},
+      {"candidate": "candidate_15", "precision": 0.2606, "recall": 0.4475, "f1": 0.3294},
+      {"candidate": "calibrated_0_isotonic", "precision": 0.7500, "recall": 0.0054, "f1": 0.0108}
+    ],
+    "finding": "Threshold 0.65 is specific to the weighted model's probability scale; it is catastrophic (near-zero recall) for unweighted and calibrated variants and must be re-derived, not reused, if either of those is ever adopted.",
+    "monetary_costs_assumed": false,
+    "status": "completed"
+  },
+  "final_model_decision": {
+    "model_changed": false,
+    "threshold_changed": false,
+    "reference_model": "Phase 4 XGBoost (full 122 features, computed scale_pos_weight=11.3872, threshold=0.65)",
+    "reasoning": "No Phase 5 experiment produced evidence strong enough, under the project's own pre-specified bar (statistically robust improvement, not just crossing the 0.003 mechanical PR-AUC delta), to justify replacing the Phase 4 model or threshold. Per explicit instruction, evidence is presented for review; no automatic promotion, refit, or new test-prediction generation was performed.",
+    "final_refit_performed": false,
+    "new_test_predictions_generated": false
+  },
+  "tests": {
+    "file": "tests/test_phase5_models.py",
+    "passed": 13,
+    "failed": 0,
+    "skipped": 0,
+    "combined_with_phase4_tests_passed": 28,
+    "combined_with_phase4_tests_failed": 0
+  },
+  "phase4_artifact_integrity": {
+    "checked_files": ["results/phase_4/model_comparison.csv", "results/phase_4/final_test_predictions.csv"],
+    "checksum_method": "md5",
+    "result": "unchanged, byte-identical to pre-Phase-5 state",
+    "verified_by_test": "tests/test_phase5_models.py::test_phase4_result_files_unchanged"
+  },
+  "files_created": [
+    "src/models/phase5_utils.py", "src/models/hyperparameter_search.py",
+    "src/models/weighted_vs_unweighted.py", "src/models/calibration_phase5.py",
+    "src/models/operating_point_analysis.py",
+    "results/phase_5/hyperparameter_search_results.csv", "results/phase_5/best_hyperparameters.json",
+    "results/phase_5/candidate15_vs_baseline_bootstrap_test.json",
+    "results/phase_5/weighted_vs_unweighted_comparison.csv", "results/phase_5/weighted_vs_unweighted_summary.json",
+    "results/phase_5/calibration_results.csv", "results/phase_5/operating_point_analysis.csv",
+    "figures/phase_5/hyperparameter_search_pr_auc.png", "figures/phase_5/weighted_vs_unweighted_threshold_sweep.png",
+    "figures/phase_5/calibration_curves_phase5.png", "figures/phase_5/operating_point_analysis.png",
+    "reports/phase_5/PHASE_5_PLAN.md", "reports/phase_5/HYPERPARAMETER_SEARCH.md",
+    "reports/phase_5/WEIGHTED_VS_UNWEIGHTED.md", "reports/phase_5/CALIBRATION_ANALYSIS.md",
+    "reports/phase_5/OPERATING_POINT_ANALYSIS.md", "reports/phase_5/PHASE_5_REPORT.md",
+    "reports/phase_5/PHASE_5_VALIDATION.md",
+    "tests/test_phase5_models.py",
+    "logs/PHASE_5_ERRORS.md", "logs/PHASE_5_COMMANDS.txt", "logs/PHASE_5_EXECUTION_LOG.md",
+    "logs/PHASE_5_CHECKPOINT.json",
+    "data/interim/phase5_models/ (16 candidate pipelines + val predictions, 4 calibrated + 2 uncalibrated-reference val predictions)"
+  ],
+  "files_modified": [
+    "logs/PROJECT_STATE.json (updated for Phase 5 completion; xgboost version updated 2.0.3 -> 2.1.4 with documented reason)"
+  ],
+  "errors": [
+    "xgboost 2.0.3's sklearn wrapper is incompatible with scikit-learn 1.7.2's tag-based is_classifier() resolution, causing CalibratedClassifierCV to misclassify XGBClassifier as a regressor -- fixed by upgrading to xgboost 2.1.4, verified safe via exact-match regression check against Phase 4's cached predictions and full 28-test suite pass. Full detail: logs/PHASE_5_ERRORS.md."
+  ],
+  "warnings": [
+    "Experiment 11 is a budgeted 16-candidate random search, not exhaustive grid search (full grid would be 32,400 combinations) -- candidate 15's marginal improvement should not be read as 'the best possible XGBoost configuration'",
+    "Candidate 15 was selected as best-of-15 randomly sampled candidates -- a multiple-comparisons setting that mechanically inflates the observed best value even under a null hypothesis of no true difference; the bootstrap test result (P(delta<=0)=2.7% for PR-AUC) should be read with this selection effect in mind",
+    "Experiment 13's post-calibration ROC-AUC/PR-AUC increases are confounded with CalibratedClassifierCV's internal 5-fold ensemble-averaging effect and are not cleanly attributable to calibration alone",
+    "No monetary cost model was used in Experiment 14; 0.65 remains a statistical (max-F1) reference point, not a business-validated operating threshold",
+    "Threshold 0.65 does not transfer across models with different probability-scaling properties (catastrophic recall collapse for unweighted/calibrated variants) -- this is a genuine finding, not a caveat about analysis quality"
+  ],
+  "assumptions": [
+    "The 0.003 PR-AUC delta figure was treated strictly as a decision aid per instruction, not a significance test -- the actual promotion decision was based on the paired bootstrap test result, which found only marginal (not robust) evidence"
+  ],
+  "decisions": [
+    "Ran Experiment 11 first, as instructed, before any other experiment",
+    "Reused Phase 4's cached weighted/unweighted predictions exactly for Experiment 12, performed zero retraining",
+    "Implemented calibration with a documented, verified leakage-safe protocol (fit on training-fold data only, validation used strictly for scoring)",
+    "Did not promote candidate_15 to be the new reference model despite crossing the mechanical 0.003 PR-AUC threshold, because the paired bootstrap test found only marginal, not robust, evidence",
+    "Did not adopt calibration or any recalibrated model in this phase, despite a genuine measured Brier score improvement, because doing so was out of scope for Experiment 13 (measurement only) and because the ROC-AUC/PR-AUC changes are confounded with CV-ensembling",
+    "Did not perform a final refit or generate new held-out test predictions -- Phase 5 findings are presented as evidence for review, not automatically promoted",
+    "Kept Phase 4's XGBoost configuration and threshold 0.65 as the reference model and threshold"
+  ],
+  "next_steps": [
+    "Human review of Experiment 11's candidate_15 and Experiment 13's isotonic-calibrated candidate_0 as documented, evaluated alternatives -- no code changes required to adopt either if approved",
+    "If isotonic calibration of the Phase 4 baseline is approved for adoption, a future phase should re-derive an operating threshold specific to the calibrated probability scale (per Experiment 14's finding that 0.65 does not transfer)",
+    "If candidate_15 or a further-refined hyperparameter search is pursued, use k-fold cross-validation rather than a single train/val split to reduce the selection-bias risk inherent in best-of-N random search",
+    "Consider a proper cost-sensitive threshold analysis once real false-positive/false-negative business costs become available",
+    "Do not begin API/UI/deployment work until explicitly authorized (project rule, unchanged)"
+  ]
+}

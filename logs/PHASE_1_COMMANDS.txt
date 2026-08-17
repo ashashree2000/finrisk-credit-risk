@@ -1,0 +1,50 @@
+# Phase 1 — commands actually executed, in order (2026-08-16)
+# Run from the project root unless noted.
+
+# --- Environment / dependency check ---
+python3 --version
+pip3 install --break-system-packages -q pyyaml duckdb pandas
+
+# --- File presence check ---
+python3 -m src.ingestion.validate_files
+
+# --- Per-table schema profiling (run one file at a time to fit environment
+#     time/memory limits — see logs/PHASE_1_ERRORS.md #2) ---
+python3 -m src.ingestion.inspect_schema application_test.csv
+python3 -m src.ingestion.inspect_schema application_train.csv
+python3 -m src.ingestion.inspect_schema bureau.csv
+python3 -m src.ingestion.inspect_schema previous_application.csv
+python3 -m src.ingestion.inspect_schema POS_CASH_balance.csv
+python3 -m src.ingestion.inspect_schema credit_card_balance.csv
+python3 -m src.ingestion.inspect_schema bureau_balance.csv
+python3 -m src.ingestion.inspect_schema installments_payments.csv
+
+# --- Relationship / foreign-key verification ---
+python3 -m src.ingestion.map_relationships
+
+# --- Generate application table DDL from real header ---
+python3 -m src.ingestion.generate_application_schema
+
+# --- Full orchestrated run (validate -> profile -> relationships -> DDL ->
+#     materialize working DB), consolidated run summary ---
+python3 -m src.ingestion.load_data
+
+# --- Target / known-anomaly checks ---
+python3 -m src.validation.check_target_and_known_anomalies
+
+# --- Temporal field range checks (leakage assessment evidence) ---
+python3 -m src.validation.check_temporal_fields
+
+# --- Report generation ---
+# (ad-hoc script, logic now belongs in reports/phase_1/PHASE_1_DATA_DICTIONARY.md
+# generation — see gen_data_dictionary.py referenced in PHASE_1_EXECUTION_LOG.md)
+
+# --- Outputs produced ---
+# data/interim/schema_inspection.json
+# data/interim/relationship_checks.json
+# data/interim/phase1_run_summary.json
+# database/schema_application_generated.sql
+# reports/phase_1/PHASE_1_REPORT.md
+# reports/phase_1/PHASE_1_DATA_DICTIONARY.md
+# reports/phase_1/PHASE_1_SCHEMA.md
+# reports/phase_1/PHASE_1_VALIDATION.md

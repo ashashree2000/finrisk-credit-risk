@@ -1,0 +1,8 @@
+{
+  "brier_scores": {
+    "xgboost_baseline": 0.17258823592150918,
+    "random_forest_baseline": 0.06802831746051248,
+    "logistic_regression_baseline": 0.2543619078827506
+  },
+  "note": "Class-weighted / imbalance-corrected models are not expected to be well-calibrated by construction; Brier scores reported for comparison, not as evidence either model 'should' be used for probability-sensitive downstream decisions without further recalibration (e.g. Platt scaling/isotonic regression), which was not performed in Phase 4."
+}

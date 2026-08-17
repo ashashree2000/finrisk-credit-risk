@@ -1,0 +1,28 @@
+{
+  "schema_name": "FinRisk Phase 8A inference output",
+  "schema_version": "1.0",
+  "produced_by": "src/inference/predict.py: predict_applicant(), predict_batch() (one object per applicant)",
+  "fields": {
+    "model": "string -- fixed descriptive name of the locked model",
+    "model_version": "string -- deterministic fingerprint (sha256-derived) of the locked hyperparameters + threshold + ordered feature list; changes if and only if the locked configuration changes",
+    "sk_id_curr": "int or null -- applicant identifier, echoed from input if supplied; never used as a model feature",
+    "score_type": "string, always 'raw_xgboost_risk_score' -- explicitly NOT 'probability'; calibration was investigated (Phase 5/7) and not adopted",
+    "risk_score": "float in [0, 1] -- the locked model's raw predict_proba output, rounded to 6 decimals; a RANKING score, not a literal probability (see limitations)",
+    "threshold": "float, always 0.65 -- the locked classification threshold; never changed by this module",
+    "classification": "string -- 'model predicts higher likelihood of repayment difficulty' if risk_score >= threshold, else 'model predicts lower likelihood of repayment difficulty'; never causal or lending-decision language",
+    "predicted_class": "int, 0 or 1 -- machine-readable form of classification (1 = higher predicted difficulty)",
+    "risk_band": "string -- one of 'Low model-risk band' / 'Medium model-risk band' / 'High model-risk band', per the Phase 7 threshold-anchored scheme (boundaries at 0.30 and 0.65); descriptive only, never 'approved'/'rejected'/'creditworthy'",
+    "feature_count": "int, always 122",
+    "timestamp_utc": "ISO-8601 UTC timestamp of when the prediction was produced",
+    "limitations": "list of strings -- standard, always-present limitation statements (not a literal probability, threshold non-portability, not a lending decision, test-set performance unvalidated, non-causal explanations)",
+    "top_risk_increasing_features": "list of up to 5 objects (or null if explain=False), each: {feature, applicant_value, shap_contribution_log_odds, direction}",
+    "top_risk_decreasing_features": "list of up to 5 objects (or null if explain=False), same shape as above",
+    "explanation_metadata": "object (or null if explain=False): {method, base_value_log_odds, interpretation_note}"
+  },
+  "explicitly_excluded_fields": [
+    "target -- never present in output, forbidden as input",
+    "is_train -- never present in output, forbidden as input",
+    "any raw applicant feature value not selected as a top explanatory contributor -- full feature dumps are not part of this schema"
+  ],
+  "stability_note": "This schema is considered stable for Phase 8A. Any future phase (API/UI) that changes field names or types should treat that as a breaking change requiring explicit versioning, not a silent modification."
+}

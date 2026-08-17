@@ -1,0 +1,98 @@
+{
+  "project_name": "FinRisk (Home Credit Default Risk credit-risk prediction; not to be confused with the unrelated FinGuide project)",
+  "manifest_purpose": "Reproducible description of exactly what constitutes the FinRisk final model as of the end of Phase 6.",
+  "creation_timestamp": "2026-08-16T13:45:00Z",
+  "model_selection_phase": "Phase 4 (selected), re-audited by Phase 5 (retained unchanged after 4 experiments found no statistically robust improvement), locked and reproducibility-verified in Phase 6",
+  "model_type": "XGBoost binary classifier (xgboost.XGBClassifier via scikit-learn Pipeline)",
+  "feature_count": 122,
+  "feature_names": "see results/phase_6/final_model_feature_list.json for the full ordered list of 122 feature names",
+  "excluded_columns": ["sk_id_curr", "target", "is_train"],
+  "hyperparameters": {
+    "n_estimators": 300,
+    "max_depth": 5,
+    "learning_rate": 0.08,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "min_child_weight": 5,
+    "reg_lambda": 1.0,
+    "gamma": 0.0,
+    "tree_method": "hist",
+    "eval_metric": "aucpr"
+  },
+  "scale_pos_weight": {
+    "formula": "count(target==0) / count(target==1), computed from whichever training population the model instance was fit on",
+    "value_used_for_internal_validation_reference_model_246008_rows": 11.3872,
+    "value_used_for_final_all-data_refit_307511_rows": 11.387150050352467
+  },
+  "random_seed": 42,
+  "preprocessing": {
+    "variant": "standard",
+    "numeric_handling": "no imputation -- native XGBoost missing-value handling (missing values passed through as NaN)",
+    "categorical_handling": "ordinal encoding (8 categorical features)",
+    "outlier_treatment": "none applied to the final model (Phase 4 Experiment 8 found winsorization made no material difference for amt_income_total on Logistic Regression; not applied to XGBoost, which handles outliers natively via tree splits)",
+    "fit_on": "internal training split only for the validation-referenced model (246,008 rows); all 307,511 labeled rows for the final refit used to produce held-out test predictions -- never fit on held-out test rows"
+  },
+  "threshold": {
+    "value": 0.65,
+    "selection_criterion": "maximum F1 on the Phase 4 internal-validation 19-point threshold sweep",
+    "selection_population": "internal validation split (61,503 rows) only -- never the held-out test set",
+    "scope_note": "This threshold applies specifically to this weighted (scale_pos_weight-adjusted) XGBoost model's probability scale. It does NOT transfer to unweighted or calibrated variants (Phase 5 Experiment 14 finding, reconfirmed relevant in Phase 6)."
+  },
+  "row_counts": {
+    "total_applicant_features_rows": 356255,
+    "modeling_population_rows": 307511,
+    "internal_train_rows": 246008,
+    "internal_validation_rows": 61503,
+    "held_out_test_rows": 48744,
+    "final_refit_training_rows": 307511
+  },
+  "validation_performance_reference": {
+    "population": "61,503-row internal validation split, never used for training",
+    "roc_auc": 0.780800,
+    "pr_auc": 0.277417,
+    "at_threshold_0.65": {"precision": 0.2572, "recall": 0.4626, "f1": 0.3306, "tp": 2297, "tn": 49904, "fp": 6634, "fn": 2668}
+  },
+  "held_out_test_performance": {
+    "computable": false,
+    "reason": "The held-out test population's TARGET labels are genuinely unavailable (0 of 48,744 rows populated) -- this is a structural property of the Home Credit Default Risk Kaggle dataset (application_test.csv never included TARGET), not a limitation of this project's methodology. See results/phase_6/test_label_availability.json.",
+    "what_is_available_instead": "results/phase_6/phase6_test_predictions.csv -- 48,744 predicted probabilities and threshold-0.65 classifications, with no accompanying metrics."
+  },
+  "calibration_status": {
+    "adopted": false,
+    "evidence_available": true,
+    "evidence_location": "results/phase_5/calibration_results.csv, reports/phase_5/CALIBRATION_ANALYSIS.md, reports/phase_6/PROBABILITY_INTERPRETATION.md",
+    "recommendation": "Raw model output should be interpreted as a risk-ranking score, not a literal probability, unless the Phase 5 isotonic-calibrated variant (candidate_0, method=isotonic) is explicitly adopted after review -- not done automatically."
+  },
+  "interpretability_artifacts": {
+    "method": "SHAP TreeExplainer (exact for tree ensembles)",
+    "global_importance_file": "results/phase_6/shap_global_importance.csv",
+    "top_feature": "ext_source_mean (confirmed #1 across Phase 3 univariate, Phase 4 multivariate, and Phase 6 SHAP analyses)",
+    "local_explanations_file": "results/phase_6/local_explanations.json"
+  },
+  "software_versions": {
+    "python": "3.10.12",
+    "scikit-learn": "1.7.2",
+    "xgboost": "2.1.4 (upgraded from 2.0.3 during Phase 5; verified in both Phase 5 and Phase 6 to reproduce identical predictions from the locked model)",
+    "pandas": "2.3.3",
+    "numpy": "2.2.6",
+    "shap": "0.49.1 (installed for Phase 6 global/local interpretability; not used in any prior phase)"
+  },
+  "artifact_paths": {
+    "locked_model_pipeline_phase4_original": "data/interim/phase4_models/final_model_refit_all_train_pipeline.joblib",
+    "phase6_test_predictions": "results/phase_6/phase6_test_predictions.csv",
+    "phase6_reproducibility_check": "results/phase_6/reproducibility_check.json",
+    "model_lock_record": "results/phase_6/MODEL_LOCK.json",
+    "test_label_availability_record": "results/phase_6/test_label_availability.json",
+    "shap_global_importance": "results/phase_6/shap_global_importance.csv",
+    "shap_global_figure": "figures/phase_6/shap_global_importance_top20.png",
+    "local_explanations": "results/phase_6/local_explanations.json",
+    "subgroup_analysis": "results/phase_6/subgroup_analysis_validation.csv",
+    "phase6_tests": "tests/test_phase6_models.py",
+    "master_phase6_report": "reports/phase_6/PHASE_6_REPORT.md"
+  },
+  "immutability_of_prior_phases": {
+    "phase_4_artifacts_modified_in_phase_6": false,
+    "phase_5_artifacts_modified_in_phase_6": false,
+    "verification_method": "MD5 checksum comparison, re-run in Phase 6, against the same reference files checked in Phase 5 (results/phase_4/model_comparison.csv, results/phase_4/final_test_predictions.csv)"
+  }
+}

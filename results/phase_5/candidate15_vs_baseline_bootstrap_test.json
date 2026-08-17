@@ -1,0 +1,25 @@
+{
+  "comparison": "candidate_15 (best Experiment 11 candidate by point-estimate PR-AUC) vs candidate_0 (Phase 4 baseline hyperparameters, exact reproduction)",
+  "method": "paired stratified bootstrap on the internal validation set (61,503 rows), 2000 resamples, RandomState(42), class-stratified resampling (positives and negatives resampled separately with replacement to preserve the 8.07% positive rate in every resample)",
+  "n_validation_rows": 61503,
+  "n_bootstrap_resamples": 2000,
+  "pr_auc": {
+    "point_estimate_delta": 0.0031245572278649214,
+    "bootstrap_mean_delta": 0.0031129335854289454,
+    "bootstrap_95pct_ci": [
+      -5.34000954735908e-05,
+      0.006253050118157964
+    ],
+    "p_delta_le_zero": 0.027
+  },
+  "roc_auc": {
+    "point_estimate_delta": 0.0006979558383800599,
+    "bootstrap_mean_delta": 0.0006657269552187737,
+    "bootstrap_95pct_ci": [
+      -0.0008061689351371055,
+      0.0021516906951011884
+    ],
+    "p_delta_le_zero": 0.1905
+  },
+  "interpretation": "PR-AUC delta is positive in the large majority of bootstrap resamples (97.3%), and the 95% CI barely excludes zero at its lower edge -- weak-to-moderate evidence of a real but very small PR-AUC improvement, not a strong or unambiguous one. ROC-AUC delta is NOT statistically distinguishable from zero (95% CI comfortably spans zero, resampled-improvement rate only 81%). This is reported as marginal evidence, not a confirmed improvement -- consistent with the instruction not to treat the 0.003 mechanical threshold as a significance test."
+}

@@ -1,0 +1,65 @@
+# --- Data (never commit raw/interim/processed data) ---
+data/raw/*
+!data/raw/.gitkeep
+data/interim/*
+!data/interim/.gitkeep
+# Exception: the two small, non-dataset files needed to load and verify the
+# LOCKED inference model without the raw (Kaggle-licensed, ~2.7GB) dataset.
+# Traced in reports/final/FINAL_PRODUCT_PLAN.md section 0 -- everything else
+# under data/interim/ (splits, other experimental model artifacts, etc.)
+# remains excluded.
+!data/interim/feature_selection_decisions.csv
+!data/interim/phase4_models
+data/interim/phase4_models/*
+!data/interim/phase4_models/final_model_refit_all_train_pipeline.joblib
+data/processed/*
+!data/processed/.gitkeep
+# NOTE: no repo-wide "*.csv"/"*.parquet" blanket here on purpose -- an
+# earlier version of this rule accidentally also matched the 23 verified
+# results CSVs under results/ (model_comparison.csv, risk_bands.csv, etc.),
+# which are portfolio evidence and must be tracked. Only the data/ directory
+# rules above (plus their explicit exceptions) govern data/ specifically.
+*.zip
+*.parquet
+
+# --- Models (large binaries) ---
+models/*
+!models/.gitkeep
+*.pkl
+*.joblib
+!data/interim/phase4_models/final_model_refit_all_train_pipeline.joblib
+*.xgb
+
+# --- Secrets / credentials ---
+.env
+.env.*
+!.env.example
+*.pem
+kaggle.json
+config/secrets.yaml
+config/local.yaml
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+.venv/
+venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# --- Jupyter ---
+.ipynb_checkpoints/
+
+# --- Logs (execution logs are fine, but not raw runtime logs) ---
+logs/*.log
+
+# --- OS / editor ---
+.DS_Store
+.vscode/
+.idea/
+
+# --- Docker ---
+pgdata/

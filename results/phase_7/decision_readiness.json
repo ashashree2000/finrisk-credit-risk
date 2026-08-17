@@ -1,0 +1,60 @@
+{
+  "report": "Phase 7 Experiment 20 -- Decision-Readiness Summary",
+  "what_is_the_model_good_at": {
+    "summary": "Ranking applicants by relative repayment-difficulty risk, using 122 features spanning application data, bureau history, previous applications, POS/CASH history, credit-card history, and installment behavior.",
+    "evidence": "Validation ROC-AUC 0.7808, PR-AUC 0.2774 (61,503 held-out-from-training internal validation rows). Risk-band analysis (Experiment 16) shows a monotonic ~31x observed-event-rate gradient from lowest to highest score decile (0.96% to 29.74%)."
+  },
+  "what_evidence_supports_the_model": [
+    "4-model comparison (Phase 4): XGBoost outperformed Logistic Regression, Decision Tree, and Random Forest on PR-AUC/ROC-AUC",
+    "16-candidate budgeted hyperparameter search (Phase 5): no statistically robust improvement found, current configuration retained",
+    "Weighted vs. unweighted comparison (Phase 5): scale_pos_weight does not provide a genuine ranking benefit, mainly relocates the probability distribution -- current weighting retained for its threshold-0.65 recall properties",
+    "Reproducibility: locked model's held-out test predictions independently reproduced twice under a different xgboost version (2.1.4 vs. original 2.0.3), matching to 2.98e-08 (Phase 6)",
+    "Global SHAP interpretation (Phase 6): predictions driven by domain-plausible features (external credit scores, loan-structuring ratios, repayment history), not spurious artifacts",
+    "47/47 automated tests passed as of Phase 6; extended in Phase 7"
+  ],
+  "what_does_the_model_actually_predict": "A raw score (0-1 range, not a literal probability) estimating relative likelihood of TARGET=1 (repayment difficulty), for a given applicant's 122-feature profile. See reports/phase_7/MODEL_INTERPRETATION_FRAMEWORK.md for the full 4-layer interpretation (raw score / calibrated probability / binary classification / risk band).",
+  "what_does_threshold_0.65_mean": "The score value that maximizes F1 on the locked model's internal-validation threshold sweep. At this threshold: precision 25.7%, recall 46.3%, 14.5% of the validation population classified positive. It is a statistical balance point, not a business-cost-optimized or externally validated decision boundary -- no monetary cost of a false positive vs. false negative has been established (Experiment 17).",
+  "should_probabilities_be_interpreted_literally": {
+    "answer": "No, not the raw (locked) model's output.",
+    "reason": "Mean raw predicted probability (0.371) is ~4.6x the true validation base rate (0.0807), a direct consequence of scale_pos_weight. The raw score should be read as a risk-ranking score.",
+    "exception": "The Phase 5 isotonic-calibrated variant produces probabilities whose mean (0.081) matches the true base rate and whose Brier score (0.0660) beats the base-rate floor (0.0742) -- genuine calibration quality -- but is not adopted for the locked model (see calibration_decision.json)."
+  },
+  "should_calibrated_probabilities_be_adopted": {
+    "decision": "Not adopted in Phase 7.",
+    "reasoning": "Model selection is not reopened; calibration is a separate, evidenced-but-optional post-processing layer. Adoption is recommended only if a future use case genuinely requires literal probability interpretation, and only after explicit review -- not automatically. Full detail: results/phase_7/calibration_decision.json, reports/phase_7/CALIBRATION_DECISION.md."
+  },
+  "what_do_the_risk_bands_mean": "Score-based groupings (quintile, decile, or threshold-anchored Low/Medium/High) with monotonically increasing observed TARGET=1 rates in the validation population (e.g., 2.27% Low, 8.26% Medium, 25.72% High for the threshold-anchored scheme). They are descriptive modeling constructs only -- NOT approval/rejection categories, NOT a creditworthiness determination, and NOT a legal/regulatory compliance classification. Full detail: results/phase_7/risk_bands.csv, reports/phase_7/RISK_BANDS.md.",
+  "major_model_limitations": [
+    "Held-out test-set performance (48,744 rows) cannot be computed or has ever been computed anywhere in this project -- TARGET is genuinely unavailable for all of them (structural Kaggle dataset property, verified in Phase 6 and unchanged in Phase 7). All performance figures in this project are internal-validation figures, never test figures.",
+    "The gap between internal-validation performance and true out-of-population performance is unmeasured and unmeasurable with this dataset.",
+    "PR-AUC (0.2774) is modest in absolute terms, reflecting the genuine difficulty of this prediction task at an 8.07% base rate -- precision at any reasonable operating point remains well under 50%.",
+    "Raw model output is not a literal probability; using it as one without calibration would misrepresent risk magnitude.",
+    "Threshold 0.65 is specific to the current weighted model's probability scale and does not transfer to any recalibrated or reweighted variant.",
+    "No monetary cost model exists for false positives vs. false negatives -- the current threshold is a statistical, not business-validated, choice.",
+    "Statistically stable subgroup differences exist (gender, age, and to a lesser extent education/income) in recall and false-positive rate -- these are measured facts, not evaluated against any fairness or legal standard."
+  ],
+  "what_is_known_about_subgroup_behavior": {
+    "stable_patterns": ["gender (recall gap, non-overlapping 95% CIs)", "age band (monotonic recall gradient, non-overlapping CIs at the extremes)", "education (4 of 5 categories reliable, gap present)", "income band (smaller but real gap)"],
+    "unreliable_subgroups": ["education: Academic degree (n=33, 0 positive cases -- excluded from all conclusions)"],
+    "no_fairness_or_legal_conclusion_reached": true,
+    "full_detail": "reports/phase_7/SUBGROUP_REVIEW.md, results/phase_7/subgroup_analysis.csv"
+  },
+  "what_cannot_currently_be_validated": [
+    "True held-out test-set predictive performance (no labels exist for this population)",
+    "Whether validation performance is optimistic relative to true generalization",
+    "Whether observed subgroup differences constitute unfair or unlawful treatment in any jurisdiction",
+    "Whether the model would remain stable under population drift over time (no temporal validation has been performed in any phase)",
+    "Business-cost-optimal threshold (no monetary cost data available)",
+    "Whether the calibrated variant's small ranking-metric improvement reflects genuine calibration benefit or CV-ensembling artifact"
+  ],
+  "what_would_be_required_before_production_use": [
+    "A genuinely labeled evaluation population (current test set cannot serve this purpose)",
+    "A monetary or business cost framework for false positives vs. false negatives, to justify a threshold beyond the current statistical (max-F1) choice",
+    "Formal fairness/bias assessment by qualified domain and legal expertise, addressing the subgroup differences documented in Phase 6/7",
+    "A decision on whether to adopt calibration, made explicitly by a reviewer, not automatically",
+    "Infrastructure, monitoring, and drift-detection design (explicitly out of scope for Phase 7)",
+    "API/UI/deployment engineering work (explicitly out of scope for Phase 7 and this entire project scope through Phase 7)"
+  ],
+  "phase_6_vs_production_readiness_distinction": "Phase 6 established that the model is reproducible, interpretable, and internally validated. It did NOT establish production readiness. Phase 7 adds calibration guidance, risk-band design, threshold-tradeoff documentation, and subgroup stability findings -- it also does NOT establish production readiness. No phase completed so far in this project constitutes a production-readiness determination.",
+  "explicit_non_recommendation": "This report does not recommend deployment. Reaching the end of Phase 7 is not, by itself, grounds for a production decision."
+}

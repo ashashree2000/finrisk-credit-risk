@@ -1,0 +1,129 @@
+feature,category,outcome,pct_within_outcome
+name_contract_type,Cash loans,FN,90.667
+name_contract_type,Revolving loans,FN,9.333
+name_contract_type,Cash loans,FP,95.131
+name_contract_type,Revolving loans,FP,4.869
+name_contract_type,Cash loans,TN,89.58
+name_contract_type,Revolving loans,TN,10.42
+name_contract_type,Cash loans,TP,96.953
+name_contract_type,Revolving loans,TP,3.047
+code_gender,F,FN,63.306
+code_gender,M,FN,36.694
+code_gender,F,FP,52.412
+code_gender,M,FP,47.588
+code_gender,F,TN,68.339
+code_gender,M,TN,31.661
+code_gender,F,TP,48.846
+code_gender,M,TP,51.154
+flag_own_car,N,FN,66.417
+flag_own_car,Y,FN,33.583
+flag_own_car,N,FP,68.933
+flag_own_car,Y,FP,31.067
+flag_own_car,N,TN,65.005
+flag_own_car,Y,TN,34.995
+flag_own_car,N,TP,72.747
+flag_own_car,Y,TP,27.253
+flag_own_realty,N,FN,31.822
+flag_own_realty,Y,FN,68.178
+flag_own_realty,N,FP,32.725
+flag_own_realty,Y,FP,67.275
+flag_own_realty,N,TN,30.515
+flag_own_realty,Y,TN,69.485
+flag_own_realty,N,TP,33.566
+flag_own_realty,Y,TP,66.434
+name_income_type,Businessman,FN,0.0
+name_income_type,Commercial associate,FN,22.489
+name_income_type,Maternity leave,FN,0.037
+name_income_type,Pensioner,FN,17.354
+name_income_type,State servant,FN,7.121
+name_income_type,Student,FN,0.0
+name_income_type,Unemployed,FN,0.0
+name_income_type,Working,FN,52.999
+name_income_type,Businessman,FP,0.0
+name_income_type,Commercial associate,FP,21.028
+name_income_type,Maternity leave,FP,0.0
+name_income_type,Pensioner,FP,7.145
+name_income_type,State servant,FP,4.462
+name_income_type,Student,FP,0.0
+name_income_type,Unemployed,FP,0.015
+name_income_type,Working,FP,67.35
+name_income_type,Businessman,TN,0.002
+name_income_type,Commercial associate,TN,23.671
+name_income_type,Maternity leave,TN,0.002
+name_income_type,Pensioner,TN,20.071
+name_income_type,State servant,TN,7.609
+name_income_type,Student,TN,0.006
+name_income_type,Unemployed,TN,0.004
+name_income_type,Working,TN,48.635
+name_income_type,Businessman,TP,0.0
+name_income_type,Commercial associate,TP,18.894
+name_income_type,Maternity leave,TP,0.0
+name_income_type,Pensioner,TP,6.4
+name_income_type,State servant,TP,4.049
+name_income_type,Student,TP,0.0
+name_income_type,Unemployed,TP,0.131
+name_income_type,Working,TP,70.527
+name_education_type,Academic degree,FN,0.0
+name_education_type,Higher education,FN,21.552
+name_education_type,Incomplete higher,FN,3.936
+name_education_type,Lower secondary,FN,1.387
+name_education_type,Secondary / secondary special,FN,73.126
+name_education_type,Academic degree,FP,0.121
+name_education_type,Higher education,FP,12.677
+name_education_type,Incomplete higher,FP,3.949
+name_education_type,Lower secondary,FP,1.462
+name_education_type,Secondary / secondary special,FP,81.791
+name_education_type,Academic degree,TN,0.05
+name_education_type,Higher education,TN,26.874
+name_education_type,Incomplete higher,TN,3.286
+name_education_type,Lower secondary,TN,1.152
+name_education_type,Secondary / secondary special,TN,68.638
+name_education_type,Academic degree,TP,0.0
+name_education_type,Higher education,TP,10.84
+name_education_type,Incomplete higher,TP,3.352
+name_education_type,Lower secondary,TP,1.828
+name_education_type,Secondary / secondary special,TP,83.979
+name_family_status,Civil marriage,FN,11.282
+name_family_status,Married,FN,61.994
+name_family_status,Separated,FN,6.447
+name_family_status,Single / not married,FN,15.142
+name_family_status,Widow,FN,5.135
+name_family_status,Civil marriage,FP,11.908
+name_family_status,Married,FP,58.14
+name_family_status,Separated,FP,6.753
+name_family_status,Single / not married,FP,20.35
+name_family_status,Widow,FP,2.849
+name_family_status,Civil marriage,TN,9.111
+name_family_status,Married,TN,65.147
+name_family_status,Separated,TN,6.314
+name_family_status,Single / not married,TN,13.74
+name_family_status,Widow,TN,5.687
+name_family_status,Civil marriage,TP,13.452
+name_family_status,Married,TP,57.771
+name_family_status,Separated,TP,6.748
+name_family_status,Single / not married,TP,19.634
+name_family_status,Widow,TP,2.394
+name_housing_type,Co-op apartment,FN,0.375
+name_housing_type,House / apartment,FN,87.256
+name_housing_type,Municipal apartment,FN,3.448
+name_housing_type,Office apartment,FN,0.937
+name_housing_type,Rented apartment,FN,2.324
+name_housing_type,With parents,FN,5.66
+name_housing_type,Co-op apartment,FP,0.301
+name_housing_type,House / apartment,FP,83.147
+name_housing_type,Municipal apartment,FP,3.633
+name_housing_type,Office apartment,FP,0.859
+name_housing_type,Rented apartment,FP,3.211
+name_housing_type,With parents,FP,8.848
+name_housing_type,Co-op apartment,TN,0.377
+name_housing_type,House / apartment,TN,89.75
+name_housing_type,Municipal apartment,TN,3.591
+name_housing_type,Office apartment,TN,0.864
+name_housing_type,Rented apartment,TN,1.305
+name_housing_type,With parents,TN,4.114
+name_housing_type,Co-op apartment,TP,0.305
+name_housing_type,House / apartment,TP,83.848
+name_housing_type,Municipal apartment,TP,3.222
+name_housing_type,Office apartment,TP,0.392
+name_housing_type,Rented apartment,TP,2.873
+name_housing_type,With parents,TP,9.36

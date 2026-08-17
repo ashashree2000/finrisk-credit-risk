@@ -1,0 +1,17 @@
+{
+  "model": "xgboost",
+  "feature_set": "full_122",
+  "feature_count": 122,
+  "preprocessing_variant": "standard",
+  "imbalance_strategy": "scale_pos_weight",
+  "scale_pos_weight_used": 11.387150050352467,
+  "threshold": 0.65,
+  "threshold_criterion": "maximum F1 on validation threshold sweep",
+  "random_seed": 42,
+  "refit_train_rows": 307511,
+  "refit_time_s": 8.89,
+  "held_out_test_rows": 48744,
+  "predicted_positive_rate_on_test": 0.13164697193500738,
+  "test_metrics_computed": false,
+  "test_metrics_note": "Held-out test set has no TARGET column populated (verified null for all 48,744 rows) -- no accuracy/precision/recall/F1/ROC-AUC/PR-AUC was or could be computed against it, per project rule."
+}

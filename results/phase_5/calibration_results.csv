@@ -1,0 +1,5 @@
+experiment_id,candidate_id,is_baseline,method,cv_folds,random_seed,train_rows_used_for_fitting,validation_rows_used_for_scoring_only,fit_time_s_calibrated,fit_time_s_uncalibrated_reference,brier_score_uncalibrated,brier_score_calibrated,brier_improvement,roc_auc_uncalibrated,roc_auc_calibrated,pr_auc_uncalibrated,pr_auc_calibrated,status
+calibrated_0_sigmoid,0,True,sigmoid,5,42,246008,61503,36.25,7.64,0.172588,0.066229,0.106359,0.7808,0.784104,0.277417,0.282642,completed
+calibrated_0_isotonic,0,True,isotonic,5,42,246008,61503,32.67,6.15,0.172588,0.065993,0.106595,0.7808,0.78386,0.277417,0.281677,completed
+calibrated_15_sigmoid,15,False,sigmoid,5,42,246008,61503,62.46,13.04,0.169851,0.066232,0.103619,0.781498,0.78306,0.280542,0.282352,completed
+calibrated_15_isotonic,15,False,isotonic,5,42,246008,61503,46.17,16.81,0.169851,0.066009,0.103842,0.781498,0.782939,0.280542,0.280637,completed

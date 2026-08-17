@@ -1,0 +1,12 @@
+{
+  "check": "Are ground-truth TARGET labels available for the 48,744-row held-out test population?",
+  "method": "Loaded applicant_features (356,255 rows) via src.models.data_utils.load_applicant_features, filtered to the 48,744 sk_id_curr values listed in data/interim/phase4_splits.json's held_out_test_sk_id_curr, and checked the target column directly.",
+  "result": {
+    "held_out_test_rows_matched": 48744,
+    "rows_with_is_train_false": 48744,
+    "rows_with_null_target": 48744,
+    "rows_with_non_null_target": 0
+  },
+  "conclusion": "Test labels are genuinely and completely unavailable. This is not a data pipeline defect -- it reflects the actual structure of the Home Credit Default Risk Kaggle competition, where application_test.csv (the file whose rows compose this held-out population) never included the TARGET column; ground-truth labels for these applicants were retained by Kaggle for competition leaderboard scoring and were never released in the public dataset. This was already established and documented in Phase 4 (src/models/final_model.py contains a hard assertion `df_test['target'].isna().all()` before any test prediction is generated; results/phase_4/final_model_selection.json documents 'test_metrics_computed: false').",
+  "consequence_for_phase_6": "Per the Phase 6 instructions' own stop condition ('If the held-out test labels are genuinely unavailable, STOP and report that. Do not invent test labels or test metrics.'), Phase 6 Steps 4, 5, and the labeled portions of Steps 9 and 10 (which require comparing predictions to ground truth) CANNOT be performed on the held-out test set. This is reported explicitly rather than worked around. Phase 6 proceeds with: (a) generating and verifying held-out test predictions (probabilities only, no metrics), consistent with what Phase 4 already established; (b) all label-dependent analyses (calibration evaluation, error analysis, subgroup analysis, local explanations) performed on the internal validation set, which does have genuine labels, with this substitution explicitly documented at each step; (c) global feature interpretation, which does not require test labels."
+}

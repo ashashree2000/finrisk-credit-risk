@@ -1,0 +1,11 @@
+{
+  "experiment_id": "xgboost_baseline",
+  "threshold_used": 0.65,
+  "outcome_counts": {
+    "TN": 49904,
+    "FP": 6634,
+    "FN": 2668,
+    "TP": 2297
+  },
+  "validation_rows": 61503
+}

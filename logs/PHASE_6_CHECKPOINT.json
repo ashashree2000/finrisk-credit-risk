@@ -1,0 +1,131 @@
+{
+  "project": "FinRisk",
+  "phase": 6,
+  "status": "completed",
+  "timestamp": "2026-08-16T20:00:00Z",
+  "scope": "Final model validation, risk interpretation, and held-out test evaluation. No model selection, hyperparameter tuning, threshold optimization, feature selection, or calibration fitting occurred. No API/UI/deployment work started.",
+  "critical_finding": {
+    "description": "Held-out test set (48,744 rows) has zero populated TARGET labels -- a genuine, pre-existing structural property of the Home Credit Default Risk Kaggle dataset (application_test.csv never included TARGET), independently re-verified in Phase 6 and consistent with a hard assertion already present in Phase 4's final_model.py.",
+    "consequence": "Test-set ROC-AUC, PR-AUC, precision, recall, F1, accuracy, specificity, FPR, FNR, and confusion-matrix metrics are not computable anywhere in this project. Phase 6 Steps 4-5 and the labeled portions of Steps 9-10 were adapted: test predictions (probabilities only, no metrics) were generated and reproducibility-verified; all label-dependent analyses (error analysis, subgroup analysis, local explanations) were performed on the internal validation set instead, with the substitution documented explicitly at every point.",
+    "verification_file": "results/phase_6/test_label_availability.json"
+  },
+  "model_lock": {
+    "file": "results/phase_6/MODEL_LOCK.json",
+    "model": "xgboost",
+    "feature_count": 122,
+    "excluded_columns": ["sk_id_curr", "target", "is_train"],
+    "hyperparameters": {"n_estimators": 300, "max_depth": 5, "learning_rate": 0.08, "subsample": 0.8, "colsample_bytree": 0.8, "min_child_weight": 5, "reg_lambda": 1.0, "gamma": 0.0},
+    "scale_pos_weight_full_refit": 11.387150050352467,
+    "threshold": 0.65,
+    "random_seed": 42,
+    "locked_before_any_test_evaluation_code_ran": true
+  },
+  "reproducibility_check": {
+    "cached_phase4_pipeline_reloaded_under_xgboost_2.1.4_vs_phase4_csv_max_abs_diff": 2.979812618875144e-08,
+    "fresh_phase6_refit_under_xgboost_2.1.4_vs_phase4_csv_max_abs_diff": 2.979812618875144e-08,
+    "conclusion": "Locked model fully reproducible; xgboost 2.0.3->2.1.4 upgrade (Phase 5) introduces no measurable change to the final model's test predictions"
+  },
+  "test_predictions": {
+    "file": "results/phase_6/phase6_test_predictions.csv",
+    "row_count": 48744,
+    "predicted_positive_count_at_threshold_0.65": 6417,
+    "predicted_positive_rate": 0.13164697193500738,
+    "nan_or_inf_count": 0,
+    "test_metrics_computed": false,
+    "test_metrics_reason": "target labels genuinely unavailable for this population"
+  },
+  "probability_interpretation": {
+    "raw_model_mean_predicted_probability_validation": 0.371,
+    "true_validation_base_rate": 0.0807,
+    "conclusion": "Raw model output is a risk-ranking score, not a literal probability (scale_pos_weight inflates predicted probability ~4.6x above the true base rate). Isotonic calibration (Phase 5, not re-fit in Phase 6) is the best-evidenced option if literal probabilities are ever required, not adopted by default.",
+    "calibration_refit_in_phase6": false
+  },
+  "global_feature_interpretation": {
+    "method": "shap.TreeExplainer (exact, additive)",
+    "sample_size": 5000,
+    "sample_seed": 42,
+    "additivity_verification_max_error": 4.529953e-06,
+    "top_feature": "ext_source_mean",
+    "top_feature_mean_abs_shap": 0.395386,
+    "consistency_with_prior_phases": "ext_source_mean ranked #1 in Phase 3 univariate analysis, Phase 4 multivariate importance (4/5 measures), and now Phase 6 SHAP -- third independent confirmation",
+    "output_file": "results/phase_6/shap_global_importance.csv"
+  },
+  "local_explanations": {
+    "selection_method": "deterministic (lowest sk_id_curr per confusion-matrix category within a stratified validation SHAP sample)",
+    "selected_ids": {"TP": 102768, "FP": 100259, "FN": 101073, "TN": 100086},
+    "output_file": "results/phase_6/local_explanations.json"
+  },
+  "error_analysis": {
+    "population": "internal validation set (test labels unavailable)",
+    "confusion_counts_reproduced": {"tp": 2297, "tn": 49904, "fp": 6634, "fn": 2668},
+    "matches_phase4_exactly": true
+  },
+  "subgroup_analysis": {
+    "population": "internal validation set (test labels unavailable)",
+    "dimensions_evaluated": ["gender", "age_band", "education", "income_band"],
+    "unreliable_subgroups_flagged": ["education: Academic degree (n=33, 0 positives)"],
+    "output_file": "results/phase_6/subgroup_analysis_validation.csv",
+    "no_legal_or_regulatory_fairness_claim_made": true
+  },
+  "final_model_manifest": {
+    "file": "results/phase_6/final_model_manifest.json",
+    "feature_list_file": "results/phase_6/final_model_feature_list.json"
+  },
+  "tests": {
+    "file": "tests/test_phase6_models.py",
+    "passed": 19,
+    "failed": 0,
+    "skipped": 0,
+    "combined_with_phase4_and_phase5_tests_passed": 47,
+    "combined_with_phase4_and_phase5_tests_failed": 0
+  },
+  "prior_phase_integrity": {
+    "phase4_checked_files": ["results/phase_4/model_comparison.csv", "results/phase_4/final_test_predictions.csv"],
+    "phase5_checked_files": ["results/phase_5/hyperparameter_search_results.csv", "results/phase_5/weighted_vs_unweighted_summary.json", "results/phase_5/calibration_results.csv"],
+    "checksum_method": "md5",
+    "result": "all unchanged, byte-identical to pre-Phase-6 state",
+    "verified_by_test": "tests/test_phase6_models.py::test_phase4_result_files_unchanged, test_phase5_result_files_unchanged"
+  },
+  "files_created": [
+    "results/phase_6/MODEL_LOCK.json", "results/phase_6/test_label_availability.json",
+    "results/phase_6/phase6_test_predictions.csv", "results/phase_6/reproducibility_check.json",
+    "results/phase_6/shap_global_importance.csv", "results/phase_6/local_explanation_selected_ids.json",
+    "results/phase_6/local_explanations.json", "results/phase_6/subgroup_analysis_validation.csv",
+    "results/phase_6/test_evaluation_note_error_analysis_validation_profile.csv",
+    "results/phase_6/final_model_manifest.json", "results/phase_6/final_model_feature_list.json",
+    "figures/phase_6/shap_global_importance_top20.png",
+    "reports/phase_6/TEST_EVALUATION.md", "reports/phase_6/PROBABILITY_INTERPRETATION.md",
+    "reports/phase_6/GLOBAL_FEATURE_INTERPRETATION.md", "reports/phase_6/LOCAL_EXPLANATIONS.md",
+    "reports/phase_6/ERROR_ANALYSIS_AND_SUBGROUPS.md", "reports/phase_6/PHASE_6_REPORT.md",
+    "tests/test_phase6_models.py",
+    "logs/PHASE_6_ERRORS.md", "logs/PHASE_6_COMMANDS.txt", "logs/PHASE_6_EXECUTION_LOG.md",
+    "logs/PHASE_6_CHECKPOINT.json",
+    "data/interim/phase6_models/shap_values_sample.npz", "data/interim/phase6_models/local_explanation_selection.npz"
+  ],
+  "files_modified": [
+    "logs/PROJECT_STATE.json (updated for Phase 6 completion)"
+  ],
+  "errors": [],
+  "warnings": [
+    "Held-out test set has no usable labels -- this is a permanent structural limitation of the dataset, not something any future phase can fix without a different data source",
+    "SHAP global/local interpretability was computed on a 5,000-row deterministic sample of the internal validation set, not the full 61,503 rows, for compute-time reasons",
+    "Subgroup and error analyses use the internal validation set as a substitute for the (label-less) held-out test set -- explicitly documented, not a silent substitution",
+    "Direction-of-association correlations (SHAP value vs. feature value) are not meaningful for ordinal-encoded categorical features and are flagged as such in the output",
+    "The 'Academic degree' education subgroup (n=33) is statistically unreliable for recall/FNR and excluded from summary conclusions",
+    "No calibration was fit or adopted in Phase 6; the raw model's probability output should be treated as a ranking score, not a literal probability, per the Phase 6 recommendation"
+  ],
+  "assumptions": [],
+  "decisions": [
+    "Reported held-out test label unavailability explicitly rather than inventing test metrics or silently substituting validation numbers under a 'test' label",
+    "Reused Phase 4's cached, all-data-refit pipeline for the primary Phase 6 test predictions, cross-checked against a fresh independent refit under the current xgboost version, rather than trusting either alone",
+    "Performed all label-dependent Phase 6 analyses (error analysis, subgroup analysis, local explanations, calibration synthesis) on the internal validation set, with the substitution stated explicitly rather than implied",
+    "Did not fit or adopt any calibrator in Phase 6, consistent with Phase 5's scope decision and the explicit instruction not to reopen model-selection decisions",
+    "Did not change the final model or threshold for any reason -- no evidence in Phase 6 suggested doing so, and no test-set feedback loop exists to tune against even if it had"
+  ],
+  "next_steps": [
+    "If genuine held-out test labels ever become available (e.g., a data-architecture change re-partitioning application_train), a real validation-vs-test generalization comparison could be performed",
+    "If literal risk probabilities are required downstream, adopt the Phase 5 isotonic-calibrated variant after explicit review (not automatic)",
+    "Any future fairness/subgroup work should be paired with domain and legal expertise before any claim beyond 'measured operating-characteristic difference' is made",
+    "Do not begin API/UI/dashboard/chatbot/deployment work or Phase 7 until explicitly authorized (project rule, unchanged)"
+  ]
+}
